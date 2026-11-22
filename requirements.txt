@@ -3,3 +3,4 @@ pandas
 pillow
 pydantic
 google-genai
+plotly
