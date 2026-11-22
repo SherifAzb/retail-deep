@@ -27,6 +27,13 @@ def current_theme():
 THEME = current_theme()
 st.markdown(ui.build_css(THEME), unsafe_allow_html=True)
 st.markdown(ui.top_bar(), unsafe_allow_html=True)
+SLOT = st.empty()  # stepper + guide, filled once we know what the user did
+if not st.session_state.get('fx'):
+    st.session_state.fx = True
+    try:
+        st.components.v1.html(ui.fx_html(), height=0)
+    except Exception:
+        pass
 
 with st.sidebar:
     st.markdown(ui.sidebar_html(), unsafe_allow_html=True)
@@ -74,16 +81,31 @@ def show_chart(fig):
 
 
 def render_all(pid):
-    """Everything on one page, top to bottom (no tabs): KPIs, co-buy, bundles, category."""
+    """Everything on one page, top to bottom, with a guide that tells the user where to look next."""
     sug = suggestions(pid)
     bnd = bundles(pid)
     cv = category_view(pid)
+
+    # the guide: personal facts + jump buttons
+    facts = []
+    if sug:
+        facts.append(f"{ui.ltr(sug[0]['name'])} بيتشرى معاه في {ui.pct(sug[0]['share'])} من الفواتير")
+    if bnd:
+        best = max(bnd, key=lambda b: b['regular'] - b['offer'])
+        facts.append(f"فيه باقة توفّرلك {ui.money(best['regular'] - best['offer'])}")
+    else:
+        facts.append('فيه عرض خاص تاخد بيه منتج تاني بخصم')
+    facts.append(f"ومرتبته {ui.ltr(cv['rank'])} من {ui.ltr(cv['total'])} في فئته")
+    html(ui.coach('🎯', f"تمام! اخترت {ui.ltr(names[pid])}", '، '.join(facts) + '. انزل تحت وكمّل:',
+                  [('rd-cobuy', 'بيشتروا معاه'), ('rd-bundles', 'الباقات'), ('rd-cat', 'مكانه في فئته')]))
     html(ui.kpis(pid, sug, bnd, cv))
 
-    html(ui.section_head('🛍️', 'غالباً بيشتروا معاه', 'المنتجات اللي بتظهر كتير في نفس الفاتورة'))
+    html(ui.section_head('🛍️', 'غالباً بيشتروا معاه', 'المنتجات اللي بتظهر كتير في نفس الفاتورة', 'rd-cobuy'))
     html(ui.cobuy(pid, sug) if sug else ui.cobuy_empty(top_sellers))
+    save_txt = f"وفّر لحد {ui.money(max(b['regular'] - b['offer'] for b in bnd))} لو اشتريتهم مع بعض" if bnd else 'خد منتج تاني بخصم مع اللي اخترته'
+    html(ui.next_hint('rd-bundles', 'التالي: باقات بسعر أوفر 🎁', save_txt))
 
-    html(ui.section_head('🎁', 'باقات بسعر أوفر', 'اشتري المنتجات مع بعض ووفّر'))
+    html(ui.section_head('🎁', 'باقات بسعر أوفر', 'اشتري المنتجات مع بعض ووفّر', 'rd-bundles'))
     if bnd:
         for i, b in enumerate(bnd):
             html(ui.bundle_card(pid, b, i))
@@ -99,11 +121,13 @@ def render_all(pid):
             html(ui.hook_card(pid, by_id[pick]))
         else:
             html(ui.no_bundle())
+    html(ui.next_hint('rd-cat', 'التالي: مكانه في فئته 📊', 'ترتيبه وبدائله لو عايز تقارن'))
 
-    html(ui.section_head('📊', 'مكانه في فئته', 'ترتيبه وسط المنتجات المشابهة وبدائله'))
+    html(ui.section_head('📊', 'مكانه في فئته', 'ترتيبه وسط المنتجات المشابهة وبدائله', 'rd-cat'))
     html(ui.category_summary(cv))
     html(ui.rank_fallback_bars(pid))
     html(ui.alts_rows(cv['alts']))
+    html(ui.next_hint('rd-top', 'خلصت؟ جرّب منتج تاني', 'ارجع لفوق واختار منتج جديد', '⬆'))
 
 
 def scroll_to_result(pid):
@@ -184,18 +208,29 @@ def recognize(img_file):
 # ------------------------------------------------------------------------ page
 MODES = ['🛒 اختار من القايمة', '📷 كاميرا', '📁 رفع صورة']
 
+
+def quick_pick(pid_):
+    st.session_state.cat_pick = 'كل الفئات'
+    st.session_state.prod_pick = pid_
+
+
 result = None
 mode = st.radio('طريقة الاختيار', MODES, horizontal=True, label_visibility='collapsed')
 if mode == MODES[0]:
     c1, c2 = st.columns([1, 2], gap='medium')
     with c1:
-        cat = st.selectbox('الفئة', ['كل الفئات'] + categories())
+        cat = st.selectbox('الفئة', ['كل الفئات'] + categories(), key='cat_pick')
     with c2:
         pids = products_in(None if cat == 'كل الفئات' else cat)
         pid = st.selectbox('اختار المنتج (تقدر تكتب للبحث)', pids, index=None, format_func=lambda p: names[p],
-                           placeholder='اكتب اسم المنتج أو اختاره')
+                           placeholder='اكتب اسم المنتج أو اختاره', key='prod_pick')
     if pid:
         result = dict(pid=pid, conf=None, match=None, shot=None)
+    else:
+        st.caption('مش عارف تبدأ بإيه؟ جرّب واحد من الأكتر طلباً:')
+        tops = [p for p in products_in(None) if names[p] in top_sellers]
+        for col, p in zip(st.columns(max(1, len(tops))), tops):
+            col.button(f'⚡ {names[p]}', key=f'quick_{p}', on_click=quick_pick, args=(p,))
 elif mode == MODES[1]:
     img_file = st.camera_input('صوّر المنتج')
     if img_file is not None:
@@ -206,8 +241,14 @@ else:
         result = recognize(img_file)
 
 if result:
+    SLOT.markdown(ui.stepper(1), unsafe_allow_html=True)
     html(ui.hero(result['pid'], result['conf'], result['match'], result['shot']))
     render_all(result['pid'])
     scroll_to_result(result['pid'])
 else:
-    html(ui.welcome())
+    hints = {
+        MODES[0]: ('أهلاً بيك! 👋', 'اختار الفئة والمنتج من تحت، وأنا هوريك بيشتروا معاه إيه وإزاي توفّر في الباقات.'),
+        MODES[1]: ('جاهز للتصوير 📸', 'وجّه الكاميرا على علبة واحدة واضحة، وصوّرها من قرب وإضاءة كويسة، وأنا هتعرف عليها.'),
+        MODES[2]: ('ارفع صورة المنتج 📁', 'اختار صورة واضحة لمنتج واحد، وأنا هتعرف عليه وأطلعلك التوصيات.'),
+    }
+    SLOT.markdown(ui.stepper(0) + ui.coach('🤖', *hints[mode]), unsafe_allow_html=True)

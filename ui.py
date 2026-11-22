@@ -5,6 +5,7 @@ previewed in a plain browser (see preview_ui.py) and reused from app.py.
 """
 import base64
 import io
+import json
 import os
 from functools import lru_cache
 from html import escape
@@ -31,6 +32,7 @@ LIGHT = {
     'ok': '#12803a', 'okbg': 'rgba(18,128,58,.12)', 'warn': '#b45309', 'warnbg': 'rgba(245,158,11,.14)',
     'err': '#b42318', 'errbg': 'rgba(220,38,38,.10)',
     'shadow': '0 1px 2px rgba(8,40,90,.06),0 10px 26px rgba(8,40,90,.08)',
+    'glass': 'rgba(255,255,255,.72)', 'b1': '#22d3ee', 'b2': '#818cf8', 'b3': '#34d399',
 }
 DARK = {
     'page': 'linear-gradient(135deg,#00152f 0%,#002250 55%,#00386f 100%)',
@@ -39,6 +41,7 @@ DARK = {
     'ok': '#4ade80', 'okbg': 'rgba(74,222,128,.14)', 'warn': '#fbbf24', 'warnbg': 'rgba(251,191,36,.14)',
     'err': '#fca5a5', 'errbg': 'rgba(248,113,113,.14)',
     'shadow': '0 1px 2px rgba(0,0,0,.3),0 10px 26px rgba(0,0,0,.3)',
+    'glass': 'rgba(11,37,81,.62)', 'b1': '#06b6d4', 'b2': '#6366f1', 'b3': '#10b981',
 }
 
 
@@ -127,11 +130,11 @@ div[data-baseweb="popover"]>div,div:has(>[data-testid="stSelectboxVirtualDropdow
 .rd .ttl{font-size:1.65rem;font-weight:800;line-height:1.2}
 .rd .sub{color:var(--muted);font-size:.85rem}
 .rd .lead{color:var(--muted);font-size:.95rem;margin:2px 0 14px}
-.rd .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:12px}
+.rd .card{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:12px}
 
 /* hero: big pictures first, details next to them */
-.rd .hero{background:var(--surface);border-radius:20px;border-top:5px solid var(--accent);box-shadow:var(--shadow);padding:20px;margin:18px 0 14px;
-  display:grid;grid-template-columns:1fr auto;gap:22px;align-items:center;animation:rise .35s ease both;scroll-margin-top:70px}
+.rd .hero{background:var(--glass);backdrop-filter:blur(12px);border-radius:20px;box-shadow:var(--shadow);padding:22px 20px 20px;margin:18px 0 14px;position:relative;overflow:hidden;
+  display:grid;grid-template-columns:1fr auto;gap:22px;align-items:center;animation:rise .35s ease backwards;scroll-margin-top:70px}
 .rd .hero .main{min-width:0}
 .rd .hero .lb{font-size:.85rem;color:var(--muted);font-weight:600}
 .rd .hero .nm{font-size:2rem;font-weight:800;line-height:1.25;margin:2px 0 10px;overflow-wrap:anywhere}
@@ -158,7 +161,7 @@ div[data-baseweb="popover"]>div,div:has(>[data-testid="stSelectboxVirtualDropdow
 
 /* KPI strip */
 .rd .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 6px}
-.rd .kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);animation:rise .4s ease both;animation-delay:calc(var(--i,0)*70ms)}
+.rd .kpi{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);animation:rise .4s ease backwards;animation-delay:calc(var(--i,0)*70ms)}
 .rd .kpi .k{font-size:.8rem;color:var(--muted);font-weight:600}
 .rd .kpi .v{font-size:1.55rem;font-weight:800;line-height:1.25;margin-top:2px}
 .rd .kpi .s{font-size:.78rem;color:var(--muted)}
@@ -173,7 +176,7 @@ div[data-baseweb="popover"]>div,div:has(>[data-testid="stSelectboxVirtualDropdow
 .rd .bar{flex:1;height:10px;border-radius:99px;background:var(--surface2);overflow:hidden;border:1px solid var(--line)}
 .rd .bar i{display:block;height:100%;background:var(--bar);border-radius:99px;transform-origin:right center;animation:grow .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*70ms)}
 .rd .top1 .bar i,.rd .you .bar i,.rd .bar.hi i{background:var(--accent)}
-.rd .row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.rd .row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
 .rd .row .nm{flex:0 0 34%;font-weight:600;overflow-wrap:anywhere;display:flex;align-items:center;gap:10px}
 .rd .row .pct{flex:0 0 54px;text-align:left;font-weight:700}
 .rd .row .badge{flex:0 0 auto;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--accent);color:#03213f}
@@ -185,7 +188,7 @@ div[data-baseweb="popover"]>div,div:has(>[data-testid="stSelectboxVirtualDropdow
 .rd .plus{color:var(--muted);font-weight:700}
 
 /* bundles */
-.rd .bcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:12px;animation:rise .35s ease both;animation-delay:calc(var(--i,0)*70ms)}
+.rd .bcard{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:12px;animation:rise .35s ease backwards;animation-delay:calc(var(--i,0)*70ms)}
 .rd .bhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .rd .disc{flex:0 0 auto;background:var(--accent);color:#03213f;font-weight:800;border-radius:10px;padding:2px 12px;font-size:1.05rem}
 .rd .price{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-top:12px}
@@ -194,7 +197,7 @@ div[data-baseweb="popover"]>div,div:has(>[data-testid="stSelectboxVirtualDropdow
 .rd .save{display:inline-block;background:var(--okbg);color:var(--ok);font-weight:800;padding:3px 12px;border-radius:99px;font-size:1rem;margin-top:8px}
 .rd .pair{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:4px}
 .rd .tile{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:120px}
-.rd .hook{background:var(--surface);border:1px solid var(--line);border-top:4px solid #f0a500;border-radius:18px;padding:14px 18px;margin:0 0 12px;box-shadow:var(--shadow)}
+.rd .hook{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-top:4px solid #f0a500;border-radius:18px;padding:14px 18px;margin:0 0 12px;box-shadow:var(--shadow)}
 .rd .hook .you{display:inline-block;background:#f0a500;color:#1a1200;padding:1px 12px;border-radius:99px;font-weight:700;font-size:.82rem;margin-bottom:6px}
 .rd .hook .hd{font-size:1.1rem;font-weight:700}
 .rd .hook .sb{color:var(--muted);margin-top:2px;font-size:.9rem}
@@ -208,7 +211,7 @@ div[data-baseweb="popover"]>div,div:has(>[data-testid="stSelectboxVirtualDropdow
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* empty / error states */
-.rd .empty{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:16px;margin:12px 0;background:var(--surface);border:1px solid var(--line)}
+.rd .empty{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:16px;margin:12px 0;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line)}
 .rd .empty .ico{flex:0 0 38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;background:var(--surface2)}
 .rd .empty .t{font-weight:700;font-size:1.05rem}
 .rd .empty .b{color:var(--muted);font-size:.92rem;margin-top:2px}
@@ -217,7 +220,7 @@ div[data-baseweb="popover"]>div,div:has(>[data-testid="stSelectboxVirtualDropdow
 
 /* landing */
 .rd .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
-.rd .steps div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:.9rem}
+.rd .steps div{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:.9rem}
 .rd .steps b{display:block;font-size:1rem}
 
 /* sidebar: always navy */
@@ -231,6 +234,69 @@ section[data-testid="stSidebar"] button{color:#eaf3ff}
 .rd.side h4{font-size:1rem;margin:16px 0 6px;color:#22d3ee}
 .rd.side p,.rd.side li{font-size:.9rem;color:#eaf3ff}
 .rd.side ul{padding-inline-start:18px;margin:0}
+
+/* ===== living background ===== */
+.stApp::before{content:"";position:fixed;inset:-25%;z-index:0;pointer-events:none;
+  background:radial-gradient(36% 36% at 18% 22%,color-mix(in srgb,var(--b1) 55%,transparent),transparent 70%),
+             radial-gradient(32% 32% at 82% 28%,color-mix(in srgb,var(--b2) 50%,transparent),transparent 70%),
+             radial-gradient(40% 40% at 55% 88%,color-mix(in srgb,var(--b3) 40%,transparent),transparent 70%);
+  filter:blur(36px);animation:aurora 22s ease-in-out infinite alternate}
+.stApp::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(420px circle at var(--mx,70%) var(--my,25%),color-mix(in srgb,var(--accent) 20%,transparent),transparent 65%)}
+[data-testid="stAppViewContainer"],[data-testid="stMain"]{position:relative;z-index:1}
+.rd-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.rd-bg span{position:absolute;bottom:-70px;font-size:2.1rem;opacity:.16;animation:floatup linear infinite}
+#rd-prog{position:fixed;top:0;left:0;height:3px;width:0;z-index:999999;background:linear-gradient(90deg,var(--accent),#818cf8,var(--ok));box-shadow:0 0 10px var(--accent);transition:width .1s}
+
+/* animated brand */
+.rd .ttl{background:linear-gradient(90deg,var(--text),var(--ink),#818cf8,var(--text));background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+.rd .mark i{transform-origin:bottom;animation:eq 1.1s ease-in-out infinite alternate}
+.rd .mark i:nth-child(2){animation-delay:.25s}.rd .mark i:nth-child(3){animation-delay:.5s}
+.rd .hero::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:linear-gradient(90deg,var(--accent),#818cf8,var(--ok),var(--accent));background-size:300% 100%;animation:slide 4s linear infinite}
+.rd .hero figure:not(.shot) .pic{animation:bob 5s ease-in-out infinite}
+.rd .disc,.rd .save{animation:pulse 2.4s ease-in-out infinite}
+.rd :is(.kpi,.bcard,.hero,.row,.next){transition:transform .18s ease-out,box-shadow .25s}
+.rd :is(.kpi,.bcard,.row):hover{box-shadow:0 14px 34px rgba(8,40,90,.18)}
+
+/* stepper */
+.rd .stepper{display:flex;gap:8px;margin:8px 0 6px}
+.rd .stp{flex:1;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(12px);font-size:.85rem;font-weight:700;color:var(--muted);transition:all .3s}
+.rd .stp b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:.8rem}
+.rd .stp.done b{background:var(--ok);color:#fff}
+.rd .stp.on{border-color:var(--accent);color:var(--text);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.rd .stp.on b{background:var(--accent);color:#03213f;animation:pulse 1.6s ease-in-out infinite}
+
+/* guide / coach */
+.rd .coach{display:flex;gap:14px;align-items:flex-start;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin:14px 0;box-shadow:var(--shadow);animation:rise .5s ease backwards}
+.rd .coach .av{flex:0 0 48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#818cf8);display:flex;align-items:center;justify-content:center;font-size:1.5rem;position:relative;animation:wave 2.6s ease-in-out infinite}
+.rd .coach .av::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);animation:ring 2s ease-out infinite}
+.rd .coach .t{font-weight:800;font-size:1.08rem;line-height:1.4}
+.rd .coach .b{color:var(--muted);font-size:.94rem;margin-top:2px}
+.rd .coach .go{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rd a.jump{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;background:var(--accent);color:#03213f!important;font-weight:800;font-size:.88rem;text-decoration:none!important;transition:transform .15s,filter .15s}
+.rd a.jump:hover{filter:brightness(1.1);transform:translateY(-2px)}
+.rd a.next{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 0;padding:14px 18px;border-radius:16px;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);text-decoration:none!important;color:var(--text)!important}
+.rd a.next:hover{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+.rd a.next .tt{font-weight:800}.rd a.next .ss{font-size:.85rem;color:var(--muted)}
+.rd a.next .arr{font-size:1.7rem;animation:bounce 1.3s ease-in-out infinite}
+.rd .sechead{scroll-margin-top:60px}
+
+@supports (animation-timeline:view()){
+  .rd :is(.bcard,.row,.card,.sechead,.kpi,a.next){animation:reveal linear backwards;animation-timeline:view();animation-range:entry 0% entry 55%}
+}
+@keyframes reveal{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes aurora{0%{transform:translate3d(-3%,-2%,0) rotate(0) scale(1)}100%{transform:translate3d(4%,3%,0) rotate(10deg) scale(1.18)}}
+@keyframes floatup{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(-115vh) rotate(40deg)}}
+@keyframes shine{to{background-position:250% 0}}
+@keyframes slide{to{background-position:300% 0}}
+@keyframes eq{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes wave{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes ring{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.7);opacity:0}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+@media (prefers-reduced-motion:reduce){.stApp::before,.rd-bg,#rd-prog{display:none}}
+@media (max-width:700px){.rd .stp span{display:none}.rd .stp.on span{display:inline}.rd .coach{padding:12px}}
 
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -324,9 +390,62 @@ def tile(pid, name):
 
 
 def top_bar():
-    return wrap('<div class="top"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div>'
+    return bg_layer() + wrap('<div class="top" id="rd-top"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div>'
                 '<div><div class="ttl">RetailDeep Assistant</div><div class="sub">BFCAI Team · DEPI</div></div></div>'
                 '<div class="lead">اختار منتج أو صوّره، وكل التوصيات هتظهر تحته في صفحة واحدة، اسحب لتحت وشوفها.</div>')
+
+
+def bg_layer():
+    ems = ['🛒', '🥚', '🍚', '🥛', '🧴', '🍞', '🥫', '🍎', '🧃', '🍫']
+    sp = ''.join(f'<span style="left:{4 + i * 9.6:.0f}%;font-size:{1.6 + (i % 3) * .6:.1f}rem;animation-duration:{22 + (i * 7) % 17}s;'
+                 f'animation-delay:-{(i * 5) % 23}s">{e}</span>' for i, e in enumerate(ems))
+    return f'<div class="rd-bg" aria-hidden="true">{sp}</div>'
+
+
+def stepper(stage):
+    """stage 0 = nothing picked yet, 1 = product picked (reading the results)."""
+    labels = ['اختار منتج', 'شوف التوصيات', 'وفّر بالباقة']
+    cls = ['on', '', ''] if stage == 0 else ['done', 'on', '']
+    return wrap('<div class="stepper">' + ''.join(
+        f'<div class="stp {c}"><b>{"✓" if c == "done" else i + 1}</b><span>{t}</span></div>' for i, (c, t) in enumerate(zip(cls, labels))) + '</div>')
+
+
+def coach(icon, title, body, jumps=None):
+    go = ''
+    if jumps:
+        go = '<div class="go">' + ''.join(f'<a class="jump" href="#{i}" data-jump>{t} ⬇</a>' for i, t in jumps) + '</div>'
+    return wrap(f'<div class="coach"><div class="av" aria-hidden="true">{icon}</div><div><div class="t">{title}</div><div class="b">{body}</div>{go}</div></div>')
+
+
+def next_hint(target, title, sub, arrow='⬇'):
+    return wrap(f'<a class="next" href="#{target}" data-jump><div><div class="tt">{title}</div><div class="ss">{sub}</div></div><span class="arr" aria-hidden="true">{arrow}</span></a>')
+
+
+FX_JS = r"""
+(function(){
+ const d=document, r=d.documentElement;
+ const bar=d.createElement('div'); bar.id='rd-prog'; d.body.appendChild(bar);
+ const sc=()=>{const m=d.querySelector('[data-testid="stMain"]'); if(!m) return; const h=m.scrollHeight-m.clientHeight; bar.style.width=(h>0?m.scrollTop/h*100:0)+'%'};
+ d.addEventListener('scroll',sc,true);
+ let last=null;
+ d.addEventListener('pointermove',e=>{
+   r.style.setProperty('--mx',e.clientX+'px'); r.style.setProperty('--my',e.clientY+'px');
+   if(!matchMedia('(hover:hover)').matches) return;
+   const t=e.target.closest&&e.target.closest('.rd .kpi,.rd .bcard,.rd .hero,.rd .row,.rd a.next');
+   if(last&&last!==t){last.style.transform='';last=null}
+   if(t){const b=t.getBoundingClientRect(),px=(e.clientX-b.left)/b.width-.5,py=(e.clientY-b.top)/b.height-.5;
+     t.style.transform='perspective(900px) rotateX('+(-py*4).toFixed(2)+'deg) rotateY('+(px*4).toFixed(2)+'deg) translateY(-2px)'; last=t}
+ },{passive:true});
+ d.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-jump]'); if(!a) return;
+   e.preventDefault(); const t=d.getElementById(a.getAttribute('href').slice(1)); if(t) t.scrollIntoView({behavior:'smooth',block:'start'})});
+})();
+"""
+
+
+def fx_html():
+    code = json.dumps(FX_JS).replace('</', '<\\/')
+    return (f"<script>const p=window.parent;if(!p.__rdFx){{p.__rdFx=1;const s=p.document.createElement('script');"
+            f"s.textContent={code};p.document.head.appendChild(s)}}</script>")
 
 
 def conf_label(c):
@@ -374,8 +493,8 @@ def kpis(pid, sug, bnd, cv):
     return wrap(f'<div class="kpis">{out}</div>')
 
 
-def section_head(icon, title, desc):
-    return wrap(f'<div class="sechead"><div class="n" aria-hidden="true">{icon}</div>'
+def section_head(icon, title, desc, sid=''):
+    return wrap(f'<div class="sechead" id="{sid}"><div class="n" aria-hidden="true">{icon}</div>'
                 f'<div><div class="t">{title}</div><div class="d">{desc}</div></div></div>')
 
 
