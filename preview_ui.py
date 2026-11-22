@@ -5,7 +5,7 @@ import ui
 from recommend import suggestions, bundles, hook, category_view, top_sellers, names, image as cimg
 
 def page(theme, parts_prod, parts_rec, sidebar=True):
-    css = ui.build_css(theme, ui.asset_b64('side.jpg'))
+    css = ui.build_css(theme)
     tpl = f'''<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{css}
 <style>body{{margin:0}}.stApp{{min-height:100vh}}.wrap{{direction:rtl;max-width:1240px;margin:0 auto;padding:1.4rem 1.6rem}}
 .cols{{display:flex;gap:2rem}}.cols>div:first-child{{flex:5}}.cols>div:last-child{{flex:7}}
@@ -31,7 +31,7 @@ def result_parts(pid, conf=0.93, match='exact'):
 
 if __name__ == '__main__':
     for theme in ('light', 'dark'):
-        open(f'preview_landing_{theme}.html','w').write(page(theme, ui.empty_state('unsure','الصورة مش واضحة كفاية','جرّب تصوّر المنتج من قرب وإضاءة أحسن، أو اختاره بنفسك.'), ui.welcome(ui.asset_b64('home.jpg'))))
+        open(f'preview_landing_{theme}.html','w').write(page(theme, ui.empty_state('unsure','الصورة مش واضحة كفاية','جرّب تصوّر المنتج من قرب وإضاءة أحسن، أو اختاره بنفسك.'), ui.welcome()))
         for pid in ('P001', 'P010'):
             pr, rc = result_parts(pid)
             open(f'preview_{pid}_{theme}.html','w').write(page(theme, pr, rc))

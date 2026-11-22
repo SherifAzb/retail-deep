@@ -25,7 +25,7 @@ def current_theme():
 
 
 THEME = current_theme()
-st.markdown(ui.build_css(THEME, ui.asset_b64('side.jpg')), unsafe_allow_html=True)
+st.markdown(ui.build_css(THEME), unsafe_allow_html=True)
 st.markdown(ui.top_bar(), unsafe_allow_html=True)
 
 with st.sidebar:
@@ -204,4 +204,4 @@ with c_rec:
     if result:
         render_tabs(result['pid'])
     else:
-        html(ui.welcome(ui.asset_b64('home.jpg')))
+        html(ui.welcome())

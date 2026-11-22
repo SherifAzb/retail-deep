@@ -168,14 +168,12 @@ div[data-baseweb="select"]>div{border-radius:12px;background:var(--surface);bord
 .rd .empty.err{background:var(--errbg);border-color:var(--err)}.rd .empty.err .ico{background:var(--err);color:#fff}
 
 /* landing */
-.rd .banner{border-radius:18px;overflow:hidden;box-shadow:var(--shadow);position:relative;margin-bottom:14px}
-.rd .banner img{display:block;width:100%;height:auto}
 .rd .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .rd .steps div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:.9rem}
 .rd .steps b{display:block;font-size:1rem}
 
 /* sidebar: always navy (matches the template) whatever the page theme */
-section[data-testid="stSidebar"]{background:#031a3d var(--side) center/cover no-repeat}
+section[data-testid="stSidebar"]{background:linear-gradient(165deg,#021633 0%,#04224d 55%,#06366e 100%)}
 section[data-testid="stSidebar"] :is(p,li,h1,h2,h3,span,label,summary){color:#eaf3ff}
 section[data-testid="stSidebar"] button{color:#eaf3ff}
 .rd.side{color:#eaf3ff}
@@ -199,9 +197,8 @@ section[data-testid="stSidebar"] button{color:#eaf3ff}
 """
 
 
-def build_css(theme=None, side_b64=''):
-    side = f"--side:url(data:image/jpeg;base64,{side_b64});" if side_b64 else ''
-    return '<style>' + font_css() + theme_vars(theme) + ':root{' + side + '}' + BASE_CSS + '</style>'
+def build_css(theme=None):
+    return '<style>' + font_css() + theme_vars(theme) + BASE_CSS + '</style>'
 
 
 # -------------------------------------------------------------- builders ----
@@ -414,12 +411,10 @@ def empty_state(kind, title, body):
                 f'<div><div class="t">{title}</div><div class="b">{body}</div></div></div>')
 
 
-def welcome(home_b64=''):
-    img = (f'<div class="banner"><img src="data:image/jpeg;base64,{home_b64}" alt="BFCAI Team — DEPI Final Project" loading="lazy"></div>'
-           if home_b64 else '')
+def welcome():
     steps = ('<div class="steps"><div><b>اختار</b>من القايمة من غير كاميرا</div>'
              '<div><b>صوّر</b>وجّه الكاميرا على المنتج</div><div><b>ارفع</b>صورة جاهزة للمنتج</div></div>')
-    return wrap(img + '<div class="sec">ابدأ بمنتج وهتلاقي هنا بيشتروا معاه إيه والباقات المتاحة</div>' + steps)
+    return wrap('<div class="sec">ابدأ بمنتج وهتلاقي هنا بيشتروا معاه إيه والباقات المتاحة</div>' + steps)
 
 
 def sidebar_html():
@@ -431,9 +426,3 @@ def sidebar_html():
         '<h4>عن المشروع</h4><p>RetailDeep Assistant هو الجزء التفاعلي في مشروع التخرج Retail Intelligence &amp; Market Basket Analysis Platform. '
         'بيعرض للمستخدم المنتجات اللي بتتشرى مع بعض والباقات المقترحة، سواء اختار المنتج أو صوّره.</p>'
         f'<h4>فريق BFCAI</h4><ul>{li}</ul>', 'side')
-
-
-@lru_cache(maxsize=4)
-def asset_b64(name):
-    p = os.path.join(HERE, 'assets', name)
-    return base64.b64encode(open(p, 'rb').read()).decode() if os.path.exists(p) else ''
