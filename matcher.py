@@ -69,7 +69,7 @@ def to_pixels(box, size):
 def draw(image, box, color):
     shown = image.copy()
     if box:
-        ImageDraw.Draw(shown).rectangle(box, outline=color, width=5)
+        ImageDraw.Draw(shown).rectangle(box, outline=color, width=max(5, max(shown.size) // 140))
     return shown
 
 

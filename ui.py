@@ -49,10 +49,10 @@ def _vars(t):
 def theme_vars(theme):
     """theme = 'light' | 'dark' | None. None follows the OS setting."""
     if theme == 'dark':
-        return ':root{' + _vars(DARK) + '}'
+        return ':root{color-scheme:dark;' + _vars(DARK) + '}'
     if theme == 'light':
-        return ':root{' + _vars(LIGHT) + '}'
-    return ':root{' + _vars(LIGHT) + '}@media (prefers-color-scheme: dark){:root{' + _vars(DARK) + '}}'
+        return ':root{color-scheme:light;' + _vars(LIGHT) + '}'
+    return (':root{color-scheme:light;' + _vars(LIGHT) + '}@media (prefers-color-scheme: dark){:root{color-scheme:dark;' + _vars(DARK) + '}}')
 
 
 def font_css():
@@ -67,95 +67,143 @@ BASE_CSS = r"""
 :root{--font:'Cairo','Noto Naskh Arabic','Segoe UI',Tahoma,Arial,sans-serif}
 .stApp{background:var(--page);background-attachment:fixed;color:var(--text)}
 header[data-testid="stHeader"]{background:transparent}
-.stApp :is(h1,h2,h3,h4,p,li,label,button,input,textarea,summary,small,[role="option"],[data-baseweb="tab"]){font-family:var(--font)}
+.stApp :is(h1,h2,h3,h4,p,li,label,button,input,textarea,summary,small,[role="option"]){font-family:var(--font)}
 .stApp :is(p,label,li,h1,h2,h3,h4,summary){color:var(--text)}
 .stApp bdi,.rd bdi{unicode-bidi:isolate}
+html{scroll-behavior:smooth}
 
-/* ---- RTL for the whole main area + sidebar + portals (dropdowns, toasts) ---- */
+/* ---- RTL for the whole main area + sidebar + portals ---- */
 [data-testid="stMainBlockContainer"],.block-container,[data-testid="stSidebarContent"]{direction:rtl;text-align:right}
-[data-testid="stMainBlockContainer"],.block-container{max-width:1240px;padding:1.4rem 1.6rem 3rem}
+[data-testid="stMainBlockContainer"],.block-container{max-width:940px;padding:1.2rem 1.2rem 4rem}
 :is([data-testid="stSelectbox"],[data-testid="stRadio"],[data-testid="stFileUploader"],[data-testid="stCameraInput"],
-    [data-testid="stTabs"],[data-testid="stExpander"],[data-testid="stAlert"],[data-testid="stCode"]){direction:rtl;text-align:right}
+    [data-testid="stExpander"],[data-testid="stAlert"],[data-testid="stCode"]){direction:rtl;text-align:right}
 [data-testid="stCode"],[data-testid="stCode"] *{direction:ltr;text-align:left}
 div[data-baseweb="popover"],ul[role="listbox"],[data-testid="stToast"]{direction:rtl;text-align:right}
-div[data-baseweb="select"] *{text-align:right}
-[data-testid="stWidgetLabel"] p{width:100%;text-align:right;font-weight:600}
+[data-testid="stWidgetLabel"] p{width:100%;text-align:right;font-weight:700;font-size:.92rem}
 
-/* ---- widgets ---- */
-div[data-baseweb="select"]>div{border-radius:12px;background:var(--surface);border-color:var(--line)}
-[data-testid="stFileUploaderDropzone"]{direction:rtl;border-radius:14px;background:var(--surface);border:1.5px dashed var(--line)}
+/* ---- selectbox: palette colours (old baseweb DOM + new react-aria DOM) ---- */
+div[data-baseweb="select"]>div,[data-testid="stSelectbox"] [role="group"]{border-radius:14px!important;background:var(--surface)!important;border:1.5px solid var(--line)!important;min-height:50px;box-shadow:none}
+div[data-baseweb="select"]>div:focus-within,[data-testid="stSelectbox"] [role="group"]:focus-within{border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)!important}
+div[data-baseweb="select"] *,[data-testid="stSelectbox"] :is(input,button){color:var(--text)!important;text-align:right;background-color:transparent}
+[data-testid="stSelectbox"] input::placeholder{color:var(--muted)!important;opacity:1}
+div[data-baseweb="select"] svg,[data-testid="stSelectbox"] svg{fill:var(--muted)!important;color:var(--muted)!important}
+div[data-baseweb="popover"] :is(ul,[data-baseweb="menu"]),[data-testid="stSelectboxVirtualDropdown"],[data-testid="stSelectboxVirtualDropdown"] [role="listbox"]{background:var(--surface)!important;color:var(--text)!important;border-radius:14px}
+div[data-baseweb="popover"]>div,div:has(>[data-testid="stSelectboxVirtualDropdown"]){background:var(--surface)!important;border:1px solid var(--line);border-radius:14px}
+:is(div[data-baseweb="popover"] li,[data-testid="stSelectboxVirtualDropdown"] [role="option"]){color:var(--text)!important;background:transparent!important}
+:is(div[data-baseweb="popover"] li,[data-testid="stSelectboxVirtualDropdown"] [role="option"]):is(:hover,[data-focused="true"],[data-focus-visible],[aria-selected="true"]){background:var(--surface2)!important}
+
+/* ---- uploader / camera ---- */
+[data-testid="stFileUploaderDropzone"]{direction:rtl;border-radius:16px;background:var(--surface);border:2px dashed var(--line)}
+[data-testid="stFileUploaderDropzone"]:hover{border-color:var(--accent)}
 [data-testid="stFileUploaderDropzoneInstructions"] *{font-size:0!important}
 [data-testid="stFileUploaderDropzoneInstructions"]::after{content:"اسحب الصورة هنا أو اختارها من جهازك";font-size:.95rem;color:var(--muted)}
 [data-testid="stFileUploaderDropzone"] button{font-size:0!important}
 [data-testid="stFileUploaderDropzone"] button::after{content:"اختار صورة";font-size:.95rem}
 [data-testid="stCameraInput"] img{display:none}
-[data-testid="stCameraInput"] video,[data-testid="stCameraInput"]>div{border-radius:14px}
-.stButton>button{width:100%;border-radius:12px;font-weight:700;border:1.5px solid var(--accent);background:var(--surface);color:var(--text);min-height:44px}
-.stButton>button:hover{background:var(--surface2);border-color:var(--accent);color:var(--text)}
-.stButton>button:focus-visible,[data-baseweb="tab"]:focus-visible,[data-testid="stRadio"] label:focus-within{outline:3px solid var(--accent);outline-offset:2px}
-[data-testid="stRadio"] [role="radiogroup"]{gap:.4rem .5rem}
-[data-testid="stRadio"] label{padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--surface);margin:0}
-[data-testid="stRadio"] label:has(input:checked){border-color:var(--accent);background:var(--surface2)}
+[data-testid="stCameraInput"] video,[data-testid="stCameraInput"]>div{border-radius:16px;overflow:hidden}
+[data-testid="stCameraInput"] button{border-radius:12px}
+
+/* ---- buttons ---- */
+.stButton>button{width:100%;border-radius:12px;font-weight:700;border:1.5px solid var(--accent);background:var(--surface);color:var(--text);min-height:46px;transition:transform .15s,background .15s}
+.stButton>button:hover{background:var(--surface2);border-color:var(--accent);color:var(--text);transform:translateY(-1px)}
+.stButton>button:focus-visible,[data-testid="stRadio"] label:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+
+/* ---- mode switch: segmented pills, no red dot ---- */
+[data-testid="stRadio"] [role="radiogroup"]{gap:.45rem;flex-wrap:wrap}
+[data-testid="stRadio"] label{padding:9px 18px;border:1.5px solid var(--line);border-radius:99px;background:var(--surface);margin:0;cursor:pointer;transition:all .15s}
+[data-testid="stRadio"] label:hover{border-color:var(--accent)}
+[data-testid="stRadio"] label>div:first-child:not(:has([data-testid="stMarkdownContainer"])){display:none!important}
+[data-testid="stRadioOption"]>div>div:first-child:not([data-testid="stMarkdownContainer"]){display:none!important}
+[data-testid="stRadio"] label:has(input:checked){border-color:var(--accent);background:var(--accent)}
+[data-testid="stRadio"] label:has(input:checked) *{color:#03213f!important;font-weight:800}
 [data-testid="stExpander"] details{background:var(--surface);border:1px solid var(--line);border-radius:14px}
-[data-testid="stTabs"] [role="tablist"]{gap:.25rem;border-bottom:1px solid var(--line)}
-[data-testid="stTabs"] [data-baseweb="tab"]{font-weight:700;padding:.6rem 1rem}
-[data-testid="stTabs"] [data-baseweb="tab"][aria-selected="true"]{color:var(--ink)}
-[data-testid="stTabs"] [data-baseweb="tab-highlight"]{background:var(--accent)}
 
 /* ---- components ---- */
 .rd{direction:rtl;text-align:right;font-family:var(--font);line-height:1.7;color:var(--text)}
-.rd .top{display:flex;align-items:center;gap:14px;margin:0 0 14px}
-.rd .mark{display:flex;align-items:flex-end;gap:3px;height:30px}
+.rd .top{display:flex;align-items:center;gap:14px;margin:0 0 6px}
+.rd .mark{display:flex;align-items:flex-end;gap:3px;height:32px}
 .rd .mark i{display:block;width:7px;border-radius:2px;background:var(--accent)}
-.rd .mark i:nth-child(1){height:12px}.rd .mark i:nth-child(2){height:20px}.rd .mark i:nth-child(3){height:30px}
-.rd .ttl{font-size:1.6rem;font-weight:800;line-height:1.2}
+.rd .mark i:nth-child(1){height:12px}.rd .mark i:nth-child(2){height:21px}.rd .mark i:nth-child(3){height:32px}
+.rd .ttl{font-size:1.65rem;font-weight:800;line-height:1.2}
 .rd .sub{color:var(--muted);font-size:.85rem}
-.rd .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:12px}
-.rd .hero{background:var(--surface);border-radius:16px;border-top:4px solid var(--accent);box-shadow:var(--shadow);padding:16px 18px;margin:14px 0;
-  display:flex;flex-wrap:wrap;gap:16px;align-items:center;animation:rise .35s ease both}
-.rd .hero .main{flex:1 1 220px;min-width:0}
-.rd .hero .lb{font-size:.82rem;color:var(--muted)}
-.rd .hero .nm{font-size:1.7rem;font-weight:800;line-height:1.25;margin:2px 0 8px;overflow-wrap:anywhere}
+.rd .lead{color:var(--muted);font-size:.95rem;margin:2px 0 14px}
+.rd .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:12px}
+
+/* hero: big pictures first, details next to them */
+.rd .hero{background:var(--surface);border-radius:20px;border-top:5px solid var(--accent);box-shadow:var(--shadow);padding:20px;margin:18px 0 14px;
+  display:grid;grid-template-columns:1fr auto;gap:22px;align-items:center;animation:rise .35s ease both;scroll-margin-top:70px}
+.rd .hero .main{min-width:0}
+.rd .hero .lb{font-size:.85rem;color:var(--muted);font-weight:600}
+.rd .hero .nm{font-size:2rem;font-weight:800;line-height:1.25;margin:2px 0 10px;overflow-wrap:anywhere}
 .rd .meta{display:flex;flex-wrap:wrap;gap:6px 8px}
-.rd .tag{display:inline-block;padding:3px 12px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);font-weight:600;font-size:.88rem}
-.rd .conf{margin-top:12px}
-.rd .conf .ln{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+.rd .tag{display:inline-block;padding:4px 14px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);font-weight:600;font-size:.92rem}
+.rd .conf{margin-top:14px}
+.rd .conf .ln{display:flex;justify-content:space-between;font-size:.88rem;color:var(--muted);margin-bottom:4px}
 .rd .conf .ln b{color:var(--text)}
-.rd .pics{display:flex;gap:10px;align-items:flex-start}
-.rd figure{margin:0;text-align:center;font-size:.75rem;color:var(--muted)}
-.rd figure .pic,.rd .tile .pic{width:104px;height:104px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:3rem}
-.rd figure img,.rd .tile .pic img{width:100%;height:100%;object-fit:contain;max-width:240px}
-.rd .bar{flex:1;height:9px;border-radius:99px;background:var(--surface2);overflow:hidden;border:1px solid var(--line)}
+.rd .pics{display:flex;gap:14px;align-items:flex-start}
+.rd figure{margin:0;text-align:center;font-size:.82rem;color:var(--muted);font-weight:600}
+.rd figcaption{margin-top:6px}
+.rd figure .pic{width:230px;height:230px;border-radius:18px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:5.5rem}
+.rd figure.shot .pic{width:auto;max-width:100%;height:230px;background:var(--surface2)}
+.rd figure.shot img{width:auto;height:100%;max-width:100%;object-fit:contain}
+.rd figure:not(.shot) img{width:100%;height:100%;object-fit:contain}
+.rd .tile .pic{width:120px;height:120px;border-radius:14px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:3.2rem}
+.rd .tile .pic img{width:100%;height:100%;object-fit:contain}
+
+/* camera / upload: the photo gets the full width, details underneath */
+.rd .hero.wide{grid-template-columns:1fr}
+.rd .hero.wide .pics{order:-1;justify-content:center;flex-wrap:wrap}
+.rd .hero.wide figure .pic{width:300px;height:300px}
+.rd .hero.wide figure.shot .pic{width:auto;height:300px}
+
+/* KPI strip */
+.rd .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 6px}
+.rd .kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);animation:rise .4s ease both;animation-delay:calc(var(--i,0)*70ms)}
+.rd .kpi .k{font-size:.8rem;color:var(--muted);font-weight:600}
+.rd .kpi .v{font-size:1.55rem;font-weight:800;line-height:1.25;margin-top:2px}
+.rd .kpi .s{font-size:.78rem;color:var(--muted)}
+.rd .kpi.go .v{color:var(--ok)}
+
+/* section headers */
+.rd .sechead{display:flex;align-items:center;gap:12px;margin:34px 0 12px;padding-top:22px;border-top:1px solid var(--line)}
+.rd .sechead .n{flex:0 0 40px;height:40px;border-radius:12px;background:var(--accent);color:#03213f;display:flex;align-items:center;justify-content:center;font-size:1.3rem}
+.rd .sechead .t{font-size:1.25rem;font-weight:800;line-height:1.3}
+.rd .sechead .d{font-size:.88rem;color:var(--muted)}
+
+.rd .bar{flex:1;height:10px;border-radius:99px;background:var(--surface2);overflow:hidden;border:1px solid var(--line)}
 .rd .bar i{display:block;height:100%;background:var(--bar);border-radius:99px;transform-origin:right center;animation:grow .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*70ms)}
 .rd .top1 .bar i,.rd .you .bar i,.rd .bar.hi i{background:var(--accent)}
-.rd .row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
-.rd .row .nm{flex:0 0 36%;font-weight:600;overflow-wrap:anywhere}
+.rd .row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.rd .row .nm{flex:0 0 34%;font-weight:600;overflow-wrap:anywhere;display:flex;align-items:center;gap:10px}
 .rd .row .pct{flex:0 0 54px;text-align:left;font-weight:700}
 .rd .row .badge{flex:0 0 auto;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--accent);color:#03213f}
-.rd .note{color:var(--muted);font-size:.85rem;margin-top:6px}
-.rd .sec{font-size:1rem;font-weight:700;margin:14px 0 8px}
+.rd .mini{flex:0 0 38px;width:38px;height:38px;border-radius:10px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:1.3rem}
+.rd .mini img{width:100%;height:100%;object-fit:contain}
+.rd .note{color:var(--muted);font-size:.86rem;margin-top:6px}
 .rd .chips{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .rd .chip{padding:4px 12px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);font-weight:600;font-size:.9rem}
 .rd .plus{color:var(--muted);font-weight:700}
 
 /* bundles */
-.rd .bcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:12px;animation:rise .35s ease both;animation-delay:calc(var(--i,0)*70ms)}
+.rd .bcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:12px;animation:rise .35s ease both;animation-delay:calc(var(--i,0)*70ms)}
 .rd .bhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .rd .disc{flex:0 0 auto;background:var(--accent);color:#03213f;font-weight:800;border-radius:10px;padding:2px 12px;font-size:1.05rem}
 .rd .price{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-top:12px}
-.rd .new{font-size:2.1rem;font-weight:800;line-height:1.1}
+.rd .new{font-size:2.2rem;font-weight:800;line-height:1.1}
 .rd .old{font-size:1rem;color:var(--muted);text-decoration:line-through}
 .rd .save{display:inline-block;background:var(--okbg);color:var(--ok);font-weight:800;padding:3px 12px;border-radius:99px;font-size:1rem;margin-top:8px}
 .rd .pair{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:4px}
-.rd .tile{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:104px}
-.rd .hook{background:var(--surface);border:1px solid var(--line);border-top:4px solid #f0a500;border-radius:16px;padding:14px 18px;margin:0 0 12px;box-shadow:var(--shadow)}
+.rd .tile{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:120px}
+.rd .hook{background:var(--surface);border:1px solid var(--line);border-top:4px solid #f0a500;border-radius:18px;padding:14px 18px;margin:0 0 12px;box-shadow:var(--shadow)}
 .rd .hook .you{display:inline-block;background:#f0a500;color:#1a1200;padding:1px 12px;border-radius:99px;font-weight:700;font-size:.82rem;margin-bottom:6px}
 .rd .hook .hd{font-size:1.1rem;font-weight:700}
 .rd .hook .sb{color:var(--muted);margin-top:2px;font-size:.9rem}
 
 /* category */
-.rd .rank{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.rd .rank b{font-size:2.2rem;font-weight:800;line-height:1}
+.rd .rank{display:flex;align-items:center;gap:14px}
+.rd .rank b{font-size:2.6rem;font-weight:800;line-height:1;color:var(--ink)}
+.rd .rank .tx{font-weight:600}
+.rd .rank .tx small{display:block;color:var(--muted);font-weight:400;font-size:.85rem}
 .js-plotly-plot .modebar-container{display:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
@@ -168,11 +216,11 @@ div[data-baseweb="select"]>div{border-radius:12px;background:var(--surface);bord
 .rd .empty.err{background:var(--errbg);border-color:var(--err)}.rd .empty.err .ico{background:var(--err);color:#fff}
 
 /* landing */
-.rd .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rd .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
 .rd .steps div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:.9rem}
 .rd .steps b{display:block;font-size:1rem}
 
-/* sidebar: always navy (matches the template) whatever the page theme */
+/* sidebar: always navy */
 section[data-testid="stSidebar"]{background:linear-gradient(165deg,#021633 0%,#04224d 55%,#06366e 100%)}
 section[data-testid="stSidebar"] :is(p,li,h1,h2,h3,span,label,summary){color:#eaf3ff}
 section[data-testid="stSidebar"] button{color:#eaf3ff}
@@ -186,13 +234,20 @@ section[data-testid="stSidebar"] button{color:#eaf3ff}
 
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@media (prefers-reduced-motion:reduce){.rd *{animation:none!important}}
-@media (max-width:640px){
-  [data-testid="stMainBlockContainer"],.block-container{padding:.8rem .75rem 2rem}
-  .rd .ttl{font-size:1.3rem}.rd .hero .nm{font-size:1.4rem}
+@media (prefers-reduced-motion:reduce){.rd *{animation:none!important}html{scroll-behavior:auto}}
+@media (max-width:700px){
+  [data-testid="stMainBlockContainer"],.block-container{padding:.8rem .7rem 3rem}
+  .rd .ttl{font-size:1.35rem}
+  .rd .hero{grid-template-columns:1fr;padding:14px}
+  .rd .hero .nm{font-size:1.55rem}
+  .rd .pics{flex-direction:column;align-items:stretch}
+  .rd figure .pic{width:100%;height:auto;aspect-ratio:1/1;max-height:300px}
+  .rd figure.shot .pic,.rd .hero.wide figure.shot .pic{height:auto;max-height:340px;aspect-ratio:auto;width:100%}
+  .rd .hero.wide figure .pic{width:100%;height:auto;aspect-ratio:1/1;max-height:300px}
+  .rd figure.shot img{width:100%;height:auto;max-height:340px}
+  .rd .kpis{grid-template-columns:1fr 1fr}.rd .kpi:last-child{grid-column:1/-1}
   .rd .row{flex-wrap:wrap}.rd .row .nm{flex:1 1 100%}.rd .row .bar{flex:1 1 60%}
-  .rd .new{font-size:1.8rem}.rd .steps{grid-template-columns:1fr}
-  .rd figure .pic,.rd .tile .pic{width:84px;height:84px}
+  .rd .new{font-size:1.9rem}.rd .steps{grid-template-columns:1fr}
 }
 """
 
@@ -233,34 +288,45 @@ def _thumb_b64(path, size):
     return mime, base64.b64encode(buf.getvalue()).decode()
 
 
-def pil_data_uri(img, size=240):
+def pil_data_uri(img, size=900):
+    """Camera / upload shot. Big enough to be shown at full size (the old 240px made it a postage stamp)."""
     im = img.copy()
     im.thumbnail((size, size))
     buf = io.BytesIO()
-    im.convert('RGB').save(buf, 'JPEG', quality=80)
+    im.convert('RGB').save(buf, 'JPEG', quality=85)
     return 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()
 
 
-def pic(pid):
+def pic(pid, size=520):
     p = catalog_image(pid)
     if not p:
         return emoji(pid)
     if p.startswith('http'):
         return f'<img src="{escape(p)}" alt="{escape(names[pid])}" loading="lazy" referrerpolicy="no-referrer">'
     try:
-        mime, data = _thumb_b64(p, 280)
+        mime, data = _thumb_b64(p, size)
     except Exception:
         return emoji(pid)
     return f'<img src="data:image/{mime};base64,{data}" alt="{escape(names[pid])}" loading="lazy">'
 
 
+_by_name = {v: k for k, v in names.items()}
+
+
+def mini(name):
+    """38px thumbnail (or emoji) for a product known only by its name."""
+    pid = _by_name.get(name)
+    return f'<span class="mini" aria-hidden="true">{pic(pid, 96) if pid else "🛒"}</span>'
+
+
 def tile(pid, name):
-    return f'<div class="tile"><div class="pic">{pic(pid)}</div><span class="chip">{ltr(name)}</span></div>'
+    return f'<div class="tile"><div class="pic">{pic(pid, 280)}</div><span class="chip">{ltr(name)}</span></div>'
 
 
 def top_bar():
     return wrap('<div class="top"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div>'
-                '<div><div class="ttl">RetailDeep Assistant</div><div class="sub">BFCAI Team · DEPI</div></div></div>')
+                '<div><div class="ttl">RetailDeep Assistant</div><div class="sub">BFCAI Team · DEPI</div></div></div>'
+                '<div class="lead">اختار منتج أو صوّره، وكل التوصيات هتظهر تحته في صفحة واحدة، اسحب لتحت وشوفها.</div>')
 
 
 def conf_label(c):
@@ -280,13 +346,37 @@ def hero(pid, conf=None, match=None, shot_uri=None):
                      f'aria-label="نسبة التأكد {w}%"><i style="width:{w}%"></i></div></div>')
     shot = ''
     if shot_uri:
-        shot = (f'<figure><div class="pic"><img src="{shot_uri}" alt="الصورة اللي رفعتها"></div>'
+        shot = (f'<figure class="shot"><div class="pic"><img src="{shot_uri}" alt="الصورة اللي صوّرتها"></div>'
                 f'<figcaption>صورتك</figcaption></figure>')
-    body = (f'<div class="hero"><div class="main"><div class="lb">{lb}</div><div class="nm">{ltr(names[pid])}</div>'
+    cat_cap = 'في الكتالوج' if shot_uri else ''
+    cap = f'<figcaption>{cat_cap}</figcaption>' if cat_cap else ''
+    body = (f'<div class="hero{" wide" if shot_uri else ""}" id="rd-result"><div class="main"><div class="lb">{lb}</div><div class="nm">{ltr(names[pid])}</div>'
             f'<div class="meta"><span class="tag">{ltr(meta["category"])}</span><span class="tag">السعر {money(meta["price"])}</span></div>'
             f'{conf_html}</div>'
-            f'<div class="pics">{shot}<figure><div class="pic">{pic(pid)}</div><figcaption>في الكتالوج</figcaption></figure></div></div>')
+            f'<div class="pics">{shot}<figure><div class="pic">{pic(pid)}</div>{cap}</figure></div></div>')
     return wrap(body)
+
+
+def kpis(pid, sug, bnd, cv):
+    """Three headline numbers so the page can be skimmed before scrolling."""
+    price = info(pid)['price']
+    cards = [('السعر', money(price), info(pid)['category'], '')]
+    cards.append(('ترتيبه في فئته', ltr(cv['rank']), f'من {ltr(cv["total"])} منتج', ''))
+    if bnd:
+        best = max(bnd, key=lambda b: b['regular'] - b['offer'])
+        cards.append(('أوفر باقة', f'وفّر {money(best["regular"] - best["offer"])}', f'خصم {pct(best["discount"])}', 'go'))
+    elif sug:
+        cards.append(('بيتشرى معاه', ltr(sug[0]['name']), f'في {pct(sug[0]["share"])} من فواتيره', ''))
+    else:
+        cards.append(('بيتشرى معاه', '—', 'مفيش ارتباط واضح', ''))
+    out = ''.join(f'<div class="kpi {c}" style="--i:{i}"><div class="k">{k}</div><div class="v">{v}</div><div class="s">{s}</div></div>'
+                  for i, (k, v, s, c) in enumerate(cards))
+    return wrap(f'<div class="kpis">{out}</div>')
+
+
+def section_head(icon, title, desc):
+    return wrap(f'<div class="sechead"><div class="n" aria-hidden="true">{icon}</div>'
+                f'<div><div class="t">{title}</div><div class="d">{desc}</div></div></div>')
 
 
 def cobuy(pid, sug):
@@ -295,17 +385,17 @@ def cobuy(pid, sug):
         w = round(s['share'] * 100)
         cls = 'row top1' if i == 0 else 'row'
         tag = '<span class="badge">الأعلى</span>' if i == 0 else ''
-        rows += (f'<div class="{cls}" style="--i:{i}"><div class="nm">{ltr(s["name"])}</div>'
+        rows += (f'<div class="{cls}" style="--i:{i}"><div class="nm">{mini(s["name"])}{ltr(s["name"])}</div>'
                  f'<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{w}" '
                  f'aria-label="{escape(s["name"])}: {w}% من الفواتير"><i style="width:{w}%"></i></div>{tag}'
                  f'<div class="pct">{pct(s["share"])}</div></div>')
-    return wrap(rows + f'<div class="note">النسبة من الفواتير اللي فيها {ltr(names[pid])} وكمان المنتج ده</div>')
+    return wrap(rows + f'<div class="note">النسبة معناها: من الفواتير اللي فيها {ltr(names[pid])}، كام فاتورة فيها المنتج ده كمان.</div>')
 
 
 def cobuy_empty(top_sellers):
     chips = '<span class="plus">·</span>'.join(f'<span class="chip">{ltr(n)}</span>' for n in top_sellers)
     return wrap('<div class="empty"><div class="ico" aria-hidden="true">؟</div><div><div class="t">مفيش منتج بيتشرى معاه بشكل واضح</div>'
-                '<div class="b">الأكتر طلباً عندنا:</div></div></div>' f'<div class="chips">{chips}</div>')
+                '<div class="b">دي الأكتر طلباً عندنا:</div></div></div>' f'<div class="chips">{chips}</div>')
 
 
 def bundle_card(pid, b, i=0):
@@ -317,17 +407,17 @@ def bundle_card(pid, b, i=0):
         f'<span class="disc" aria-label="خصم {b["discount"]:.0%}">{disc}</span></div>'
         f'<div class="price"><span class="new">{money(b["offer"])}</span><span class="old">{money(b["regular"])}</span></div>'
         f'<div class="save">وفّر {money(saved)}</div>'
-        f'<div class="note">بيتشتروا مع بعض في {pct(b["share"])} من فواتير {ltr(names[pid])}</div></div>')
+        f'<div class="note">الباقة دي اتباعت مع بعض في {pct(b["share"])} من فواتير {ltr(names[pid])}</div></div>')
 
 
 def bundles_note():
-    return wrap('<div class="note">السعر بعد الخصم تقدير مبني على متوسط الخصم اللي اتعمل فعلاً على المنتجات دي</div>')
+    return wrap('<div class="note">سعر الباقة تقدير مبني على متوسط الخصم اللي اتعمل فعلاً على المنتجات دي.</div>')
 
 
 def hook_intro(pid):
-    return wrap('<div class="hook"><span class="you">خاص بيك إنت</span>'
-                f'<div class="hd">اختار منتج واحد من دول وخده بخصم مع {ltr(names[pid])}</div>'
-                '<div class="sb">العرض شغال طول ما المنتجين في نفس الطلب</div></div>')
+    return wrap('<div class="hook"><span class="you">عرض خاص</span>'
+                f'<div class="hd">خد منتج من دول مع {ltr(names[pid])} بخصم</div>'
+                '<div class="sb">الخصم شغال لما المنتجين يكونوا في نفس الطلب.</div></div>')
 
 
 def hook_card(pid, x):
@@ -339,22 +429,24 @@ def hook_card(pid, x):
         f'<span class="disc">{disc}</span></div>'
         f'<div class="price"><span class="new">{money(base + x["offer"])}</span><span class="old">{money(base + x["price"])}</span></div>'
         f'<div class="save">وفّر {money(saved)}</div>'
-        f'<div class="note">الخصم على {ltr(x["name"])} لما تاخده مع {ltr(names[pid])}</div></div>')
+        f'<div class="note">الخصم على {ltr(x["name"])} لما تاخده مع {ltr(names[pid])}.</div></div>')
 
 
 def no_bundle():
-    return wrap('<div class="empty"><div class="ico" aria-hidden="true">؟</div><div><div class="t">مفيش باقة واضحة للمنتج ده</div></div></div>')
+    return wrap('<div class="empty"><div class="ico" aria-hidden="true">؟</div><div><div class="t">مفيش باقة واضحة للمنتج ده دلوقتي</div></div></div>')
 
 
 def category_summary(cv):
-    return wrap(f'<div class="card"><div class="rank"><b>{ltr(cv["rank"])}</b><span>من {ltr(cv["total"])} منتج في {ltr(cv["category"])} (حسب الأكتر طلباً)</span></div></div>')
+    return wrap(f'<div class="card"><div class="rank"><b>{ltr(cv["rank"])}</b>'
+                f'<div class="tx">ترتيبه من {ltr(cv["total"])} منتج في فئة {ltr(cv["category"])}<small>الترتيب حسب عدد مرات البيع</small></div></div></div>')
 
 
 def alts_rows(alts):
     if not alts:
         return ''
-    rows = ''.join(f'<div class="row"><div class="nm">{ltr(x["name"])}</div><div class="pct" style="flex:0 0 auto">{money(x["price"])}</div></div>' for x in alts)
-    return wrap('<div class="sec">بدائل في نفس الفئة</div>' + rows)
+    rows = ''.join(f'<div class="row"><div class="nm" style="flex:1">{mini(x["name"])}{ltr(x["name"])}</div>'
+                   f'<div class="pct" style="flex:0 0 auto">{money(x["price"])}</div></div>' for x in alts)
+    return wrap('<div class="note" style="margin:14px 0 8px;font-weight:700;color:var(--text)">بدائل في نفس الفئة</div>' + rows)
 
 
 def rank_data(pid, top=6):
@@ -370,7 +462,7 @@ def rank_data(pid, top=6):
 
 def rank_summary_text(pid):
     d = rank_data(pid)
-    return 'ترتيب الأكتر طلباً في الفئة: ' + '، '.join(f'{n} {v:,}' + (' (المنتج الحالي)' if cur else '') for n, v, cur in d)
+    return 'ترتيب الأكتر مبيعاً في الفئة: ' + '، '.join(f'{n} {v:,}' + (' (المنتج الحالي)' if cur else '') for n, v, cur in d)
 
 
 def rank_figure(pid, theme=None):
@@ -384,7 +476,7 @@ def rank_figure(pid, theme=None):
         x=[v for _, v, _ in d], y=[n for n, _, _ in d], orientation='h',
         marker_color=[t['accent'] if cur else t['bar'] for _, _, cur in d],
         text=[f'{v:,}' for _, v, _ in d], textposition='outside', cliponaxis=False,
-        hovertemplate='%{y}: %{x:,} مرة بيع<extra></extra>'))
+        hovertemplate='%{y}: اتباع %{x:,} مرة<extra></extra>'))
     fig.update_layout(
         height=44 * len(d) + 30, margin=dict(l=10, r=10, t=6, b=6), bargap=.35, showlegend=False,
         paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
@@ -398,10 +490,12 @@ def rank_fallback_bars(pid):
     d = rank_data(pid)
     mx = max(v for _, v, _ in d) or 1
     rows = ''.join(
-        f'<div class="row{" you" if cur else ""}" style="--i:{i}"><div class="nm">{ltr(n)}</div>'
+        f'<div class="row{" you" if cur else ""}" style="--i:{i}"><div class="nm">{mini(n)}{ltr(n)}</div>'
         f'<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{mx}" aria-valuenow="{v}" aria-label="{escape(n)}: {v:,}">'
-        f'<i style="width:{v / mx * 100:.0f}%"></i></div><div class="pct">{ltr(f"{v:,}")}</div></div>' for i, (n, v, cur) in enumerate(d))
-    return wrap(rows)
+        f'<i style="width:{v / mx * 100:.0f}%"></i></div>'
+        f'{"<span class=badge>ده المنتج</span>" if cur else ""}<div class="pct" style="flex:0 0 64px">{ltr(f"{v:,}")}</div></div>'
+        for i, (n, v, cur) in enumerate(d))
+    return wrap(rows + '<div class="note">الرقم = عدد مرات بيع المنتج. أطول شريط = الأكتر مبيعاً في الفئة.</div>')
 
 
 def empty_state(kind, title, body):
@@ -414,7 +508,7 @@ def empty_state(kind, title, body):
 def welcome():
     steps = ('<div class="steps"><div><b>اختار</b>من القايمة من غير كاميرا</div>'
              '<div><b>صوّر</b>وجّه الكاميرا على المنتج</div><div><b>ارفع</b>صورة جاهزة للمنتج</div></div>')
-    return wrap('<div class="sec">ابدأ بمنتج وهتلاقي هنا بيشتروا معاه إيه والباقات المتاحة</div>' + steps)
+    return wrap('<div class="note" style="font-size:.95rem">ابدأ بمنتج، وهتلاقي تحته: بيشتروا معاه إيه، والباقات الموفّرة، ومكانه في فئته.</div>' + steps)
 
 
 def sidebar_html():

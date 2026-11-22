@@ -73,42 +73,50 @@ def show_chart(fig):
         st.plotly_chart(fig, use_container_width=True, theme=None)
 
 
-def render_tabs(pid):
-    t_buy, t_bun, t_cat = st.tabs(['بيشتروا معاه', 'الباقات', 'الفئة'])
+def render_all(pid):
+    """Everything on one page, top to bottom (no tabs): KPIs, co-buy, bundles, category."""
+    sug = suggestions(pid)
+    bnd = bundles(pid)
+    cv = category_view(pid)
+    html(ui.kpis(pid, sug, bnd, cv))
 
-    with t_buy:
-        sug = suggestions(pid)
-        html(ui.cobuy(pid, sug) if sug else ui.cobuy_empty(top_sellers))
+    html(ui.section_head('🛍️', 'غالباً بيشتروا معاه', 'المنتجات اللي بتظهر كتير في نفس الفاتورة'))
+    html(ui.cobuy(pid, sug) if sug else ui.cobuy_empty(top_sellers))
 
-    with t_bun:
-        bnd = bundles(pid)
-        if bnd:
-            for i, b in enumerate(bnd):
-                html(ui.bundle_card(pid, b, i))
-            html(ui.bundles_note())
+    html(ui.section_head('🎁', 'باقات بسعر أوفر', 'اشتري المنتجات مع بعض ووفّر'))
+    if bnd:
+        for i, b in enumerate(bnd):
+            html(ui.bundle_card(pid, b, i))
+        html(ui.bundles_note())
+    else:
+        h = hook(pid)
+        if h:
+            html(ui.hook_intro(pid))
+            ids = [x['id'] for x in h]
+            by_id = {x['id']: x for x in h}
+            pick = st.radio('اختار منتجك', ids, horizontal=True, key=f'hook_{pid}', label_visibility='collapsed',
+                            format_func=lambda i: f"{by_id[i]['name']}  ·  {by_id[i]['price']:,.0f} ← {by_id[i]['offer']:,.0f} ج")
+            html(ui.hook_card(pid, by_id[pick]))
         else:
-            h = hook(pid)
-            if h:
-                html(ui.hook_intro(pid))
-                ids = [x['id'] for x in h]
-                by_id = {x['id']: x for x in h}
-                pick = st.radio('اختار منتجك', ids, horizontal=True, key=f'hook_{pid}', label_visibility='collapsed',
-                                format_func=lambda i: f"{by_id[i]['name']}  ·  {by_id[i]['price']:,.0f} ← {by_id[i]['offer']:,.0f} ج")
-                html(ui.hook_card(pid, by_id[pick]))
-            else:
-                html(ui.no_bundle())
+            html(ui.no_bundle())
 
-    with t_cat:
-        cv = category_view(pid)
-        html(ui.category_summary(cv))
-        fig = ui.rank_figure(pid, THEME)
-        if fig is not None:
-            html(f'<div class="sr-only">{ui.rank_summary_text(pid)}</div>')
-            show_chart(fig)
-            html('<div class="rd"><div class="note">عدد مرات البيع للأكتر طلباً في الفئة، والمنتج ده بلون مختلف</div></div>')
-        else:
-            html(ui.rank_fallback_bars(pid))
-        html(ui.alts_rows(cv['alts']))
+    html(ui.section_head('📊', 'مكانه في فئته', 'ترتيبه وسط المنتجات المشابهة وبدائله'))
+    html(ui.category_summary(cv))
+    html(ui.rank_fallback_bars(pid))
+    html(ui.alts_rows(cv['alts']))
+
+
+def scroll_to_result(pid):
+    """Once per new product: bring the result card into view (handy on a phone after taking a photo)."""
+    if st.session_state.get('scrolled') == pid:
+        return
+    st.session_state.scrolled = pid
+    js = ("<script>const d=window.parent.document;setTimeout(()=>{const e=d.getElementById('rd-result');"
+          "if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},350);</script>")
+    try:
+        st.components.v1.html(js, height=0)
+    except Exception:
+        pass
 
 
 # --------------------------------------------------------------- recognition UI
@@ -176,32 +184,30 @@ def recognize(img_file):
 # ------------------------------------------------------------------------ page
 MODES = ['🛒 اختار من القايمة', '📷 كاميرا', '📁 رفع صورة']
 
-c_prod, c_rec = st.columns([5, 7], gap='large')  # RTL: first column sits on the right
 result = None
-
-with c_prod:
-    mode = st.radio('طريقة الاختيار', MODES, horizontal=True, label_visibility='collapsed')
-    if mode == MODES[0]:
+mode = st.radio('طريقة الاختيار', MODES, horizontal=True, label_visibility='collapsed')
+if mode == MODES[0]:
+    c1, c2 = st.columns([1, 2], gap='medium')
+    with c1:
         cat = st.selectbox('الفئة', ['كل الفئات'] + categories())
+    with c2:
         pids = products_in(None if cat == 'كل الفئات' else cat)
         pid = st.selectbox('اختار المنتج (تقدر تكتب للبحث)', pids, index=None, format_func=lambda p: names[p],
                            placeholder='اكتب اسم المنتج أو اختاره')
-        if pid:
-            result = dict(pid=pid, conf=None, match=None, shot=None)
-    elif mode == MODES[1]:
-        img_file = st.camera_input('صوّر المنتج')
-        if img_file is not None:
-            result = recognize(img_file)
-    else:
-        img_file = st.file_uploader('ارفع صورة المنتج', type=['jpg', 'jpeg', 'png', 'webp'])
-        if img_file is not None:
-            result = recognize(img_file)
+    if pid:
+        result = dict(pid=pid, conf=None, match=None, shot=None)
+elif mode == MODES[1]:
+    img_file = st.camera_input('صوّر المنتج')
+    if img_file is not None:
+        result = recognize(img_file)
+else:
+    img_file = st.file_uploader('ارفع صورة المنتج', type=['jpg', 'jpeg', 'png', 'webp'])
+    if img_file is not None:
+        result = recognize(img_file)
 
-    if result:
-        html(ui.hero(result['pid'], result['conf'], result['match'], result['shot']))
-
-with c_rec:
-    if result:
-        render_tabs(result['pid'])
-    else:
-        html(ui.welcome())
+if result:
+    html(ui.hero(result['pid'], result['conf'], result['match'], result['shot']))
+    render_all(result['pid'])
+    scroll_to_result(result['pid'])
+else:
+    html(ui.welcome())
