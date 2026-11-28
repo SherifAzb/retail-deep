@@ -59,9 +59,11 @@ def theme_vars(theme):
 
 
 def font_css():
-    if os.path.exists(FONT_FILE):  # self-hosted (see README_UI.md)
-        return ("@font-face{font-family:'Cairo';src:url('app/static/fonts/Cairo.woff2') format('woff2');"
-                "font-weight:200 900;font-display:swap}")
+    """Self-hosted Cairo if static/fonts/Cairo.woff2 or Cairo.ttf exists (see scripts/get_font.py), else Google Fonts."""
+    for fn, fmt in (('Cairo.woff2', 'woff2'), ('Cairo.ttf', 'truetype')):
+        if os.path.exists(os.path.join(HERE, 'static', 'fonts', fn)):
+            return (f"@font-face{{font-family:'Cairo';src:url('app/static/fonts/{fn}') format('{fmt}');"
+                    "font-weight:200 900;font-display:swap}")
     return "@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');"
 
 

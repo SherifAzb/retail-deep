@@ -11,6 +11,8 @@ from google.genai import types
 from matcher import ask_gemini, decide, ALIASES
 from recommend import names, suggestions, bundles, top_sellers, categories, products_in, info, hook, category_view
 import ui
+import chat_ui
+import limits
 
 st.set_page_config(page_title="RetailDeep", page_icon="🛒", layout="wide", initial_sidebar_state="collapsed")
 
@@ -153,6 +155,10 @@ def recognize(img_file):
         ss.update(sig=sig, res=None, err=None, manual=False, toasted=False)
 
     if ss.get('res') is None and ss.get('err') is None:
+        ok, why = limits.allow()
+        if not ok:  # not stored in session state, so the next interaction simply tries again
+            html(ui.empty_state('err', 'الخدمة عليها ضغط دلوقتي', why))
+            return None
         with st.status('جاري التعرف على المنتج...', expanded=True) as s:
             try:
                 st.write('١) رفع الصورة وتجهيزها')
@@ -206,7 +212,20 @@ def recognize(img_file):
 
 
 # ------------------------------------------------------------------------ page
-MODES = ['🛒 اختار من القايمة', '📷 كاميرا', '📁 رفع صورة']
+MODES = ['🛒 اختار من القايمة', '📷 كاميرا', '📁 رفع صورة', '💬 المساعد']
+
+
+def vision_hint(data):
+    """Chat image -> (status, product_id, confidence) using the same identify() + decide() as camera/upload."""
+    image = Image.open(io.BytesIO(data)).convert('RGB')
+    r = identify(data)
+    status, _, pid = decide(image, r)
+    return status, pid, r.confidence
+
+
+def go_chat(pid_):
+    st.session_state.mode = MODES[3]
+    st.session_state.last_pid = pid_
 
 
 def quick_pick(pid_):
@@ -215,7 +234,7 @@ def quick_pick(pid_):
 
 
 result = None
-mode = st.radio('طريقة الاختيار', MODES, horizontal=True, label_visibility='collapsed')
+mode = st.radio('طريقة الاختيار', MODES, horizontal=True, label_visibility='collapsed', key='mode')
 if mode == MODES[0]:
     c1, c2 = st.columns([1, 2], gap='medium')
     with c1:
@@ -235,15 +254,19 @@ elif mode == MODES[1]:
     img_file = st.camera_input('صوّر المنتج')
     if img_file is not None:
         result = recognize(img_file)
-else:
+elif mode == MODES[2]:
     img_file = st.file_uploader('ارفع صورة المنتج', type=['jpg', 'jpeg', 'png', 'webp'])
     if img_file is not None:
         result = recognize(img_file)
 
-if result:
+if mode == MODES[3]:
+    chat_ui.render_chat(client, vision_hint, st.session_state.get('last_pid'))
+elif result:
+    st.session_state.last_pid = result['pid']
     SLOT.markdown(ui.stepper(1), unsafe_allow_html=True)
     html(ui.hero(result['pid'], result['conf'], result['match'], result['shot']))
     render_all(result['pid'])
+    st.button('💬 اسأل المساعد عن المنتج ده', key='ask_about', on_click=go_chat, args=(result['pid'],))
     scroll_to_result(result['pid'])
 else:
     hints = {

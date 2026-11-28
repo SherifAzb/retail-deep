@@ -106,6 +106,7 @@ For products without a bundle: choose **one** related product and get it at a lo
 - 🌙 Dark and light friendly cards.
 - 🖼️ Product images with emoji fallback.
 - ⚡ Cached recognition (1 hour).
+- 💬 Bilingual (Arabic / English) AI assistant with tool-calling, basket builder, image and voice input — see [README_CHAT.md](README_CHAT.md). Deployment: [README_DEPLOY.md](README_DEPLOY.md).
 
 ---
 
@@ -239,12 +240,10 @@ streamlit run app.py
 <details>
 <summary><b>🔧 Rebuild the data files (optional)</b></summary>
 
-`build_catalog.py` and `build_bundles.py` read the full transactions file `data.csv` and only need to run again when the data changes.
+`build_bundles.py` reads the full transactions file `data.csv` and only needs to run again when the data changes. (`products_catalog.csv` ships pre-built; its builder script is not part of this repository.)
 
 ```bash
 pip install numpy scipy
-
-python build_catalog.py
 
 python build_bundles.py data.csv
 ```
@@ -266,17 +265,23 @@ python build_bundles.py data.csv
 
 ```text
 .
-├── app.py                        # Streamlit UI: 3 pick modes, RTL, cards
+├── app.py                        # Streamlit UI: 4 modes (list, camera, upload, assistant), RTL, cards
+├── chat_tools.py                 # Assistant data tools (prices, bundles, baskets) - pure pandas
+├── chat_ai.py                    # Assistant: Gemini streaming + manual tool-calling loop
+├── chat_ui.py                    # Assistant chat UI: bubbles, product cards, basket card, voice
+├── limits.py                     # Usage limits that protect the Gemini key
 ├── matcher.py                    # Gemini call + nearest-product decision
 ├── recommend.py                  # Suggestions, bundles, hook, category view
 ├── related.py                    # Related-product groups used by the hook
-├── build_catalog.py              # Builds products_catalog.csv
 ├── build_bundles.py              # Builds product_bundles.csv
 ├── products_catalog.csv          # Product, category, brand, latest price
 ├── product_bundles.csv           # Bundles with regular and offer price
 ├── product_recommendations.csv   # Bought-together results from basket EDA
 ├── product_offers.csv            # Discount behaviour and sales volume
 ├── images/                       # Product photos named by Product_ID
+├── tests/                        # python -m unittest discover -s tests
+├── scripts/get_font.py           # Optional: self-host the Cairo font
+├── Dockerfile  .streamlit/       # Deployment (see README_DEPLOY.md)
 └── requirements.txt
 ```
 
