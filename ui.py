@@ -303,19 +303,127 @@ section[data-testid="stSidebar"] button{color:#eaf3ff}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){.rd *{animation:none!important}html{scroll-behavior:auto}}
+/* =====================  MOBILE  ===================== */
+html,body{-webkit-text-size-adjust:100%}
+.stApp{overflow-x:clip}
+[data-testid="stMain"]{overflow-x:hidden}
+.stApp :is(button,a,summary,label,[role="option"]){-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.rd :is(.kpi .v,.row .nm,.chip,.tag,.hero .nm){overflow-wrap:anywhere}
+.rd .bhead{flex-wrap:wrap}
+
+/* hover effects only where there is a real hover (not stuck after a tap) */
+@media (hover:none){
+  .stButton>button:hover{transform:none}
+  .rd a.jump:hover{transform:none}
+}
+
+/* touch devices: drop the heavy decorative layers */
+@media (pointer:coarse),(max-width:700px){
+  .stApp{background-attachment:scroll}
+  .stApp::before{inset:0;filter:none;animation:none;opacity:.55}
+  .stApp::after,.rd-bg{display:none}
+  .rd :is(.card,.hero,.kpi,.row,.bcard,.hook,.coach,.empty,.stp,.steps div){backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface)}
+  .rd .ttl{animation:none;background:none;color:var(--text);-webkit-text-fill-color:currentColor}
+  .rd .hero::before{animation:none}
+  .rd .hero figure:not(.shot) .pic,.rd .disc,.rd .save,.rd .coach .av,.rd .coach .av::after,.rd a.next .arr{animation:none}
+  /* no scroll-driven reveal on touch: cards are simply there while you scroll */
+  .rd :is(.bcard,.row,.card,.sechead,.kpi,a.next){animation:none;opacity:1;transform:none}
+}
+
 @media (max-width:700px){
-  [data-testid="stMainBlockContainer"],.block-container{padding:.8rem .7rem 3rem}
-  .rd .ttl{font-size:1.35rem}
-  .rd .hero{grid-template-columns:1fr;padding:14px}
-  .rd .hero .nm{font-size:1.55rem}
-  .rd .pics{flex-direction:column;align-items:stretch}
-  .rd figure .pic{width:100%;height:auto;aspect-ratio:1/1;max-height:300px}
-  .rd figure.shot .pic,.rd .hero.wide figure.shot .pic{height:auto;max-height:340px;aspect-ratio:auto;width:100%}
-  .rd .hero.wide figure .pic{width:100%;height:auto;aspect-ratio:1/1;max-height:300px}
-  .rd figure.shot img{width:100%;height:auto;max-height:340px}
-  .rd .kpis{grid-template-columns:1fr 1fr}.rd .kpi:last-child{grid-column:1/-1}
-  .rd .row{flex-wrap:wrap}.rd .row .nm{flex:1 1 100%}.rd .row .bar{flex:1 1 60%}
-  .rd .new{font-size:1.9rem}.rd .steps{grid-template-columns:1fr}
+  /* the Streamlit header (menu button) floats over the page: leave room for it + the notch */
+  [data-testid="stMainBlockContainer"],.block-container{padding:calc(3.1rem + env(safe-area-inset-top,0px)) .75rem calc(4rem + env(safe-area-inset-bottom,0px))}
+  header[data-testid="stHeader"]{height:2.9rem}
+  .rd .top{gap:10px}
+  .rd .ttl{font-size:1.3rem}
+  .rd .lead{font-size:.88rem;margin-bottom:10px}
+
+  /* mode switch: 2x2 grid of big tap targets instead of wrapped pills */
+  [data-testid="stRadio"] [role="radiogroup"]{display:grid;grid-template-columns:1fr;gap:.5rem;width:100%}
+  .st-key-mode [role="radiogroup"]{grid-template-columns:1fr 1fr!important}
+  [data-testid="stRadio"] label{justify-content:center;text-align:center;padding:10px 8px;min-height:48px;width:100%;box-sizing:border-box;border-radius:14px;font-size:.92rem}
+  [data-testid="stRadio"] label p{font-size:.92rem;white-space:normal;text-align:center}
+  /* the special-offer picker (long labels) stays one item per row */
+
+  /* >=16px in inputs stops iOS Safari zooming the page when a field is focused */
+  .stApp :is(input,textarea,select),div[data-baseweb="select"] *,[data-testid="stChatInput"] textarea{font-size:16px!important}
+  div[data-baseweb="select"]>div,[data-testid="stSelectbox"] [role="group"]{min-height:52px}
+  .stButton>button,[data-testid="stBaseButton-secondary"],[data-testid="stBaseButton-primary"]{min-height:50px;font-size:.98rem;padding:.5rem .8rem;white-space:normal;line-height:1.35}
+  [data-testid="stFileUploaderDropzone"]{padding:1rem .75rem;flex-direction:column;gap:.6rem;text-align:center}
+  [data-testid="stFileUploaderDropzone"] button{width:100%;min-height:48px}
+  [data-testid="stCameraInput"] video{max-height:60vh;object-fit:cover}
+  [data-testid="stCameraInput"] button{min-height:46px}
+  [data-testid="stExpander"] summary{min-height:48px}
+
+  /* Streamlit columns that hold small buttons: two per row instead of one long stack */
+  [data-testid="stHorizontalBlock"]:has([class*="st-key-quick_"]){flex-wrap:wrap!important;gap:.5rem!important}
+  [data-testid="stHorizontalBlock"]:has([class*="st-key-quick_"])>[data-testid="stColumn"]{flex:1 1 calc(50% - .5rem)!important;min-width:calc(50% - .5rem)!important;width:auto!important}
+
+  /* stepper: numbers only, the active step shows its label */
+  .rd .stepper{gap:6px}
+  .rd .stp{padding:7px 9px;gap:6px;justify-content:center}
+  .rd .stp.on{flex:2}
+  .rd .coach{padding:12px;gap:10px;border-radius:16px}
+  .rd .coach .av{flex:0 0 40px;height:40px;font-size:1.25rem}
+  .rd .coach .t{font-size:1rem}
+  .rd .coach .b{font-size:.9rem}
+  .rd .coach .go{gap:6px}
+  .rd a.jump{padding:9px 14px;min-height:40px;font-size:.88rem}
+
+  /* hero */
+  .rd .hero,.rd .hero.wide{grid-template-columns:1fr;padding:16px 14px;gap:14px;margin:12px 0}
+  .rd .hero .nm{font-size:1.5rem}
+  .rd .tag{font-size:.86rem;padding:3px 11px}
+  .rd .pics{flex-direction:row;align-items:flex-start;gap:10px}
+  .rd .pics figure{flex:1 1 0;min-width:0}
+  .rd .hero figure .pic,.rd .hero.wide figure .pic{width:100%;height:auto;aspect-ratio:1/1;max-height:min(300px,45vh)}
+  .rd .hero figure.shot .pic,.rd .hero.wide figure.shot .pic{width:100%;height:auto;aspect-ratio:1/1;max-height:min(300px,45vh)}
+  .rd figure.shot img{width:100%;height:100%;object-fit:cover}
+  .rd .hero:not(.wide) .pics{justify-content:center}
+  .rd .hero:not(.wide) .pics figure{max-width:240px}
+
+  /* KPIs: two across, the third full width */
+  .rd .kpis{grid-template-columns:1fr 1fr;gap:8px}
+  .rd .kpi{padding:10px 12px}
+  .rd .kpi:last-child{grid-column:1/-1}
+  .rd .kpi .v{font-size:1.3rem}
+
+  /* sections */
+  .rd .sechead{margin:26px 0 10px;padding-top:16px;gap:10px;scroll-margin-top:3.5rem}
+  .rd .sechead .n{flex:0 0 36px;height:36px;font-size:1.15rem}
+  .rd .sechead .t{font-size:1.1rem}
+  .rd .hero{scroll-margin-top:3.5rem}
+
+  /* rows: name on its own line, bar + number below it */
+  .rd .row{flex-wrap:wrap;padding:10px 12px;gap:8px 10px}
+  .rd .row .nm{flex:1 1 100%}
+  .rd .row .bar{flex:1 1 0;min-width:80px}
+  .rd .row .pct{flex:0 0 auto!important;min-width:44px}
+  .rd .row .badge{order:3}
+
+  /* bundles */
+  .rd .bcard{padding:14px}
+  .rd .new{font-size:1.8rem}
+  .rd .old{font-size:.92rem}
+  .rd .disc{font-size:.95rem}
+  .rd .pair{gap:8px;flex-wrap:nowrap;width:100%}
+  .rd .tile{min-width:0;flex:1 1 0}
+  .rd .tile .pic{width:100%;max-width:120px;height:auto;aspect-ratio:1/1;font-size:2.6rem}
+  .rd .tile .chip{font-size:.8rem;text-align:center}
+  .rd a.next{padding:12px 14px;margin-top:14px}
+  .rd .rank b{font-size:2.1rem}
+  .rd .steps{grid-template-columns:1fr}
+  .rd .note{font-size:.82rem}
+}
+
+@media (max-width:380px){
+  .rd .hero .nm{font-size:1.3rem}
+  .rd .kpis{grid-template-columns:1fr}
+  .rd .new{font-size:1.6rem}
+  [data-testid="stRadio"] label p{font-size:.85rem}
+}
+@media (max-width:700px) and (orientation:landscape){
+  .rd .hero figure .pic,.rd .hero.wide figure .pic{max-height:40vh}
 }
 """
 

@@ -24,6 +24,25 @@ CSS = '''<style>
 [data-testid="stChatInput"] textarea{unicode-bidi:plaintext}
 [data-testid="stChatMessage"]{border-radius:14px}
 .rdc img{max-height:84px;max-width:100%;object-fit:contain;border-radius:8px}
+[data-testid="stChatMessage"]{overflow-wrap:anywhere}
+[data-testid="stChatMessage"] img{max-width:100%;height:auto}
+@media (max-width:700px){
+  /* more room for the text: no avatar column, tighter padding */
+  [data-testid="stChatMessage"]{padding:.6rem .7rem;gap:.5rem}
+  [data-testid="stChatMessageAvatarUser"],[data-testid="stChatMessageAvatarAssistant"],[data-testid="stChatMessageAvatarCustom"]{display:none}
+  [data-testid="stChatMessage"] p,[data-testid="stChatMessage"] li{font-size:1rem;line-height:1.7}
+  [data-testid="stChatMessage"] table{display:block;overflow-x:auto;max-width:100%}
+  /* header row (context / new chat) stays on one line */
+  [data-testid="stHorizontalBlock"]:has(.st-key-new_chat){flex-wrap:nowrap!important;gap:.4rem!important;align-items:center}
+  [data-testid="stHorizontalBlock"]:has(.st-key-new_chat)>[data-testid="stColumn"]{min-width:0!important;width:auto!important;flex:1 1 auto!important}
+  [data-testid="stHorizontalBlock"]:has(.st-key-new_chat)>[data-testid="stColumn"]:first-child{flex:2 1 0!important}
+  [data-testid="stHorizontalBlock"]:has(.st-key-new_chat) button{min-height:42px;padding:.3rem .5rem;font-size:.85rem}
+  /* chat input is fixed at the bottom: keep the last message above it, respect the home bar */
+  [data-testid="stBottom"]>div,[data-testid="stChatInput"]{padding-bottom:max(.4rem,env(safe-area-inset-bottom,0px))}
+  .rdc{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .rdc img{max-height:72px}
+  iframe[title="st.iframe"],iframe{max-width:100%}
+}
 </style>'''
 
 
