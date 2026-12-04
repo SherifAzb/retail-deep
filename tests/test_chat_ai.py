@@ -42,7 +42,7 @@ def _install_stubs():
 
 
 _install_stubs()
-import chat_ai  # noqa: E402
+import ai as chat_ai  # noqa: E402
 
 
 def text_chunk(s):
@@ -70,6 +70,9 @@ def run(client, **kw):
 
 
 class StreamTests(unittest.TestCase):
+    def setUp(self):
+        chat_ai._down.clear()
+
     def test_tool_round_then_streamed_text(self):
         client = FakeClient([
             lambda m: iter([call_chunk(('price_basket', {'product_ids': ['P001', 'P013', 'P022']}),
@@ -141,6 +144,43 @@ class StreamTests(unittest.TestCase):
     def test_system_prompt_has_catalogue_and_cards_rule(self):
         self.assertIn('P001|Milk 1L|Dairy', chat_ai.SYSTEM)
         self.assertIn('show_products', chat_ai.SYSTEM)
+
+
+class ChainTests(unittest.TestCase):
+    def setUp(self):
+        chat_ai._down.clear()
+
+    def test_failed_model_is_skipped_next_time(self):
+        calls = []
+
+        def fn(model):
+            calls.append(model)
+            if model == 'a':
+                raise RuntimeError('404 NOT_FOUND')
+            return model
+        self.assertEqual(chat_ai.run_chain(['a', 'b', 'c'], fn), 'b')
+        calls.clear()
+        self.assertEqual(chat_ai.run_chain(['a', 'b', 'c'], fn), 'b')
+        self.assertEqual(calls, ['b'])  # 'a' is on cooldown, not retried
+
+    def test_all_on_cooldown_still_tries_everything(self):
+        def boom(model):
+            raise RuntimeError('429 RESOURCE_EXHAUSTED')
+        with self.assertRaises(RuntimeError):
+            chat_ai.run_chain(['a', 'b'], boom)
+        seen = []
+
+        def ok(model):
+            seen.append(model)
+            return model
+        self.assertEqual(chat_ai.run_chain(['a', 'b'], ok), 'a')
+
+    def test_bad_request_does_not_bench_the_model(self):
+        def bad(model):
+            raise RuntimeError('400 INVALID_ARGUMENT')
+        with self.assertRaises(RuntimeError):
+            chat_ai.run_chain(['a'], bad)
+        self.assertEqual(chat_ai.order(['a', 'b']), ['a', 'b'])
 
 
 if __name__ == '__main__':
