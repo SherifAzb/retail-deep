@@ -106,7 +106,7 @@ For products without a bundle: choose **one** related product and get it at a lo
 - 🌙 Dark and light friendly cards.
 - 🖼️ Product images with emoji fallback.
 - ⚡ Cached recognition (1 hour).
-- 💬 Bilingual (Arabic / English) AI assistant with tool-calling, basket builder, image and voice input — see [README_CHAT.md](README_CHAT.md). Deployment: [README_DEPLOY.md](README_DEPLOY.md).
+- 💬 Bilingual (Arabic / English) AI assistant with tool-calling, basket builder, image and voice input — see the Assistant and Deployment sections at the bottom.
 
 ---
 
@@ -144,7 +144,7 @@ The app tries the fast model first and falls back to the stronger one. Low-confi
 
 Most products have no strong bundle. Instead of showing an empty section, the app now makes a **personal offer**:
 
-1. 🔗 It looks at **related products** (breakfast items, sandwich items, cooking items, baby care, cleaning, personal care, and more, defined in `related.py`).
+1. 🔗 It looks at **related products** (breakfast items, sandwich items, cooking items, baby care, cleaning, personal care, and more, defined in `recommend.py`).
 2. 🚫 It removes near-duplicates, so *Milk 500ml* never offers *Milk 1L*.
 3. 🏆 It ranks the rest by relatedness and popularity and keeps the **top 3**.
 4. 🎯 The shopper picks **one**, and gets it at a discount **only when bought with the original product**.
@@ -265,23 +265,16 @@ python build_bundles.py data.csv
 
 ```text
 .
-├── app.py                        # Streamlit UI: 4 modes (list, camera, upload, assistant), RTL, cards
+├── app.py                        # Streamlit UI: 4 modes (list, camera, upload, assistant)
+├── ui.py                         # CSS / HTML builders (RTL, cards)
+├── chat_ui.py                    # Assistant chat UI: bubbles, product cards, basket, voice
 ├── chat_tools.py                 # Assistant data tools (prices, bundles, baskets) - pure pandas
-├── chat_ai.py                    # Assistant: Gemini streaming + manual tool-calling loop
-├── chat_ui.py                    # Assistant chat UI: bubbles, product cards, basket card, voice
-├── limits.py                     # Usage limits that protect the Gemini key
-├── matcher.py                    # Gemini call + nearest-product decision
-├── recommend.py                  # Suggestions, bundles, hook, category view
-├── related.py                    # Related-product groups used by the hook
+├── ai.py                         # ALL Gemini code: model fallback chain, photo matcher, assistant, usage limits
+├── recommend.py                  # Suggestions, bundles, hook (+ related-product groups), category view
 ├── build_bundles.py              # Builds product_bundles.csv
-├── products_catalog.csv          # Product, category, brand, latest price
-├── product_bundles.csv           # Bundles with regular and offer price
-├── product_recommendations.csv   # Bought-together results from basket EDA
-├── product_offers.csv            # Discount behaviour and sales volume
-├── images/                       # Product photos named by Product_ID
+├── *.csv  images/  assets/       # Data, product photos named by Product_ID
 ├── tests/                        # python -m unittest discover -s tests
-├── scripts/get_font.py           # Optional: self-host the Cairo font
-├── Dockerfile  .streamlit/       # Deployment (see README_DEPLOY.md)
+├── Dockerfile  .streamlit/       # Deployment
 └── requirements.txt
 ```
 
@@ -349,3 +342,76 @@ python build_bundles.py data.csv
 <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,20,24,30&height=120&section=footer" alt="footer" width="100%"/>
 
 </div>
+
+---
+
+## 💬 Assistant
+
+وضع رابع في التطبيق: **💬 المساعد**. بيرد بلغة المستخدم (عامية مصرية أو English)، والواجهة نفسها فاضلة عربي.
+كمان في زرار **"اسأل المساعد عن المنتج ده"** تحت أي نتيجة، وبيفتح الشات وهو عارف المنتج.
+
+## بيعمل إيه
+| | |
+|:--|:--|
+| أسئلة من الداتا | أسعار، بدائل، "بيشتروا معاه إيه"، الباقات والعروض، مقارنة بين منتجات |
+| سلة | "معايا 300 جنيه" أو "فطار مصري" ← سلة بالأسعار والباقات المطبّقة تلقائياً + كارت إجمالي |
+| صورة | ارفع صورة جوه الشات؛ بتعدي على نفس `identify()`/`decide()` بتوع الكاميرا والرد بيبقى مبني على المنتج اللي اتعرفنا عليه |
+| صوت | سجّل سؤالك (`st.audio_input`) ← Gemini بيحوّله لنص ← رد عادي. زرار 🔊 بيقرأ آخر رد (نطق المتصفح، من غير تكلفة API) |
+
+## ازاي مضمون إنه مش بيألّف أسعار
+الموديل مبيحسبش أي رقم بنفسه. كل سعر/إجمالي/باقة/نسبة بتيجي من أدوات في `chat_tools.py` (pandas على نفس الـ CSV):
+`search_products` · `get_product` · `compare_products` · `find_deals` · `price_basket` · `suggest_basket`.
+والباقات بتتطبق بس لو السلة فيها كل أصناف الباقة، بسعر العرض الحقيقي من `product_bundles.csv`.
+
+## الملفات
+- `chat_tools.py` — الأدوات (بدون Streamlit/Gemini، سهلة الاختبار)
+- `ai.py` — الـ system prompt، استدعاء Gemini مع tool-calling، التفريغ الصوتي، fallback بين الموديلات
+- `chat_ui.py` — واجهة الشات (فقاعات بإتجاه تلقائي RTL/LTR، كارت السلة، رفع صورة/صوت)
+
+## إعدادات
+- الموديلات: `RD_CHAT_MODELS="model-a,model-b"` (الأول الأساسي والتاني احتياطي). الافتراضي 6 موديلات احتياطية (شوف `ai.py`).
+- الحد الأقصى: 40 رسالة للجلسة و800 حرف للرسالة (`MAX_USER_MSGS` / `MAX_CHARS` في `chat_ui.py`).
+- نفس مفتاح `GEMINI_API_KEY` بتاع التطبيق، مفيش مفتاح تاني.
+
+---
+
+## 🚢 Deployment, limits and models
+
+المفتاح بس هو `GEMINI_API_KEY`. مفيش حاجة تانية مطلوبة.
+
+## 1) Streamlit Community Cloud (الأسهل)
+1. ارفع المشروع على GitHub (من غير `gemini_key.txt`، وهو متحط في `.gitignore`).
+2. share.streamlit.io ← New app ← اختار الريبو و`app.py`.
+3. App settings ← Secrets ← حط:
+   ```toml
+   GEMINI_API_KEY = "your-key"
+   ```
+4. اختياري: متغيرات الحدود (تحت).
+
+## 2) Docker (Render / Railway / Cloud Run / VPS)
+```bash
+docker build -t retail-deep .
+docker run -p 8501:8501 -e GEMINI_API_KEY=your-key retail-deep
+```
+الصورة بتقرا `PORT` من البيئة (Cloud Run وRender بيحطوه تلقائياً)، وفيها healthcheck على `/_stcore/health`.
+
+## الحدود اللي بتحمي المفتاح (`ai.py`)
+كل طلب Gemini (رسالة شات، تفريغ صوت، تعرّف على صورة) بيتحسب. الحدود في الذاكرة لكل نسخة من السيرفر:
+
+| متغير | الافتراضي | معناه |
+|:--|:--|:--|
+| `RD_GLOBAL_PER_MIN` | 30 | أقصى طلبات في الدقيقة لكل المستخدمين |
+| `RD_DAILY_CAP` | 2000 | أقصى طلبات في اليوم |
+| `RD_CLIENT_PER_HOUR` | 40 | أقصى طلبات لكل زائر في الساعة (بالـ IP لو متاح) |
+
+كمان: 40 رسالة للجلسة و800 حرف للرسالة (`chat_ui.py`) وحد رفع الصور 8MB (`.streamlit/config.toml`).
+لو شغّلت أكتر من نسخة من السيرفر، كل نسخة ليها عدّادها. ولو الـ quota في حساب Gemini نفسه صغير حط الأرقام أقل.
+
+## متغيرات تانية
+- `RD_CHAT_MODELS` و`RD_VISION_MODELS` (مفصولين بفاصلة، الأفضل الأول). الموديل اللي بيفشل بيتخطّى لفترة (404 ساعة، 429 دقيقة ونص، غيره 30 ثانية) وبعدين بيتجرب تاني.
+
+
+## اختبارات
+```bash
+python -m unittest discover -s tests
+```
