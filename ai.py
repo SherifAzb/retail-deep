@@ -29,15 +29,16 @@ def _chain(env, default):
     return got or default
 
 
-# Chat: strongest first (tool calling is more reliable on bigger models).
+# Chat: fast first, bigger models as backup. A whole chain never runs longer than DEADLINE seconds.
 CHAT_MODELS = _chain('RD_CHAT_MODELS', [
-    'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview',
-    'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'])
+    'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash',
+    'gemini-3-flash-preview', 'gemini-3.1-flash-lite'])
 # Photo match + voice: cheapest first, they only need to read a picture / transcribe.
 VISION_MODELS = _chain('RD_VISION_MODELS', [
     'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.5-flash',
     'gemini-3-flash-preview', 'gemini-3.8-flash'])
 
+DEADLINE = float(os.environ.get('RD_DEADLINE', '35'))
 _down = {}  # model -> time when it may be tried again
 
 
@@ -62,6 +63,7 @@ def order(models):
 
 
 def mark_failed(model, err):
+    print(f'[gemini] {model} failed: {type(err).__name__}: {str(err)[:200]}', flush=True)  # shows in the terminal
     secs = cooldown_for(err)
     if secs:
         _down[model] = time.time() + secs
@@ -73,8 +75,10 @@ def mark_ok(model):
 
 def run_chain(models, fn):
     """fn(model) -> result. Tries the models in order() until one works; raises the last error."""
-    last = None
+    last, start = None, time.time()
     for model in order(models):
+        if last is not None and time.time() - start > DEADLINE:
+            break  # fail fast instead of making the user wait minutes
         try:
             out = fn(model)
             mark_ok(model)
@@ -252,8 +256,10 @@ def stream_reply(client, history, user_text, image_jpeg=None, image_note=None, p
     Tool calling is a manual loop (automatic calling is disabled) so text can stream between tool rounds.
     A failure before any text moves on to the next model; after text was shown it raises PartialReply."""
     contents = _build_contents(history, user_text, image_jpeg, image_note, product_ctx)
-    state, last = {}, None
+    state, last, start = {}, None, time.time()
     for model in order(CHAT_MODELS):
+        if last is not None and time.time() - start > DEADLINE:
+            break
         state.clear()
         full = ''
         try:
