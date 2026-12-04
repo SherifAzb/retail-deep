@@ -1,7 +1,7 @@
 """UI layer for RetailDeep: theme tokens, CSS and small HTML builders.
 
 Nothing here touches the model, the data or Streamlit state, so it can be
-previewed in a plain browser (see preview_ui.py) and reused from app.py.
+reused from app.py.
 """
 import base64
 import io
@@ -59,7 +59,7 @@ def theme_vars(theme):
 
 
 def font_css():
-    """Self-hosted Cairo if static/fonts/Cairo.woff2 or Cairo.ttf exists (see scripts/get_font.py), else Google Fonts."""
+    """Self-hosted Cairo if static/fonts/Cairo.woff2 or Cairo.ttf exists, else Google Fonts."""
     for fn, fmt in (('Cairo.woff2', 'woff2'), ('Cairo.ttf', 'truetype')):
         if os.path.exists(os.path.join(HERE, 'static', 'fonts', fn)):
             return (f"@font-face{{font-family:'Cairo';src:url('app/static/fonts/{fn}') format('{fmt}');"
