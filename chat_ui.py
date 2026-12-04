@@ -1,4 +1,4 @@
-"""Streamlit UI for the RetailDeep assistant (chat mode). Logic lives in chat_ai.py / chat_tools.py."""
+"""Streamlit UI for the RetailDeep assistant (chat mode). Logic lives in ai.py / chat_tools.py."""
 import hashlib
 import io
 import json
@@ -9,12 +9,11 @@ import streamlit as st
 import streamlit.components.v1 as components
 from PIL import Image
 
-import chat_ai
-import limits
+import ai
 import ui
 from recommend import names
 
-MAX_USER_MSGS = 40   # per browser session; limits.py adds global and per-visitor caps
+MAX_USER_MSGS = 40   # per browser session; ai.py adds global and per-visitor caps
 MAX_CHARS = 800
 IMG_TYPES = ['jpg', 'jpeg', 'png', 'webp']
 _AR = re.compile(r'[\u0600-\u06FF]')
@@ -119,7 +118,7 @@ def basket_card(b):
 
 # ----------------------------------------------------------------- helpers ---
 def _thumb(data):
-    return chat_ai.jpeg_bytes(Image.open(io.BytesIO(data)), 240)
+    return ai.jpeg_bytes(Image.open(io.BytesIO(data)), 240)
 
 
 def _image_note(status, pid, conf):
@@ -164,7 +163,7 @@ def _stream_answer(client, history, prompt, jpeg, note, ctx_name):
     ph.markdown('⏳ بفكر…')
     acc = ''
     try:
-        for kind, val in chat_ai.stream_reply(client, history, prompt, jpeg, note, ctx_name):
+        for kind, val in ai.stream_reply(client, history, prompt, jpeg, note, ctx_name):
             if kind == 'text':
                 acc += val
                 ph.markdown(bidi(acc + ' ▌'), unsafe_allow_html=True)
@@ -173,7 +172,7 @@ def _stream_answer(client, history, prompt, jpeg, note, ctx_name):
             elif kind == 'done':
                 ph.markdown(bidi(val['text']), unsafe_allow_html=True)
                 return dict(role='assistant', text=val['text'], basket=val['basket'], cards=val['cards'])
-    except chat_ai.PartialReply as e:
+    except ai.PartialReply as e:
         return dict(role='assistant', err=True, text=e.text.strip() + '\n\n⚠️ الرد اتقطع في النص. اسأل تاني لو محتاج التكملة.')
     except Exception as e:
         return dict(role='assistant', err=True, tech=f'{type(e).__name__}: {e}',
@@ -241,14 +240,14 @@ def render_chat(client, vision_hint, pid_ctx=None):
         data = aud.getvalue()
         sig = hashlib.md5(data).hexdigest()
         if sig != ss.chat_audio_sig:
-            ok, why = limits.allow()
+            ok, why = ai.allow()
             if not ok:
                 st.warning(why)
             else:
                 ss.chat_audio_sig = sig
                 with st.spinner('بسمع رسالتك…'):
                     try:
-                        prompt = chat_ai.transcribe(client, data)[:MAX_CHARS]
+                        prompt = ai.transcribe(client, data)[:MAX_CHARS]
                     except Exception:
                         prompt = None
                         st.warning('معرفتش أسمع التسجيل. جرّب تاني أو اكتب سؤالك.')
@@ -259,7 +258,7 @@ def render_chat(client, vision_hint, pid_ctx=None):
     if not prompt or limited:
         return
 
-    ok, why = limits.allow(2 if img_bytes else 1)
+    ok, why = ai.allow(2 if img_bytes else 1)
     if not ok:
         st.warning(why)
         return
@@ -272,7 +271,7 @@ def render_chat(client, vision_hint, pid_ctx=None):
         note, jpeg = None, None
         if img_bytes:
             st.caption('🔍 بتعرّف على الصورة…')
-            jpeg = chat_ai.jpeg_bytes(Image.open(io.BytesIO(img_bytes)))
+            jpeg = ai.jpeg_bytes(Image.open(io.BytesIO(img_bytes)))
             try:
                 note = _image_note(*vision_hint(img_bytes))
             except Exception:
