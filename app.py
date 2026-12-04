@@ -8,11 +8,10 @@ from PIL import Image
 from google import genai
 from google.genai import types
 
-from matcher import ask_gemini, decide, ALIASES
+from ai import ask_gemini, decide, ALIASES, allow
 from recommend import names, suggestions, bundles, top_sellers, categories, products_in, info, hook, category_view
 import ui
 import chat_ui
-import limits
 
 st.set_page_config(page_title="RetailDeep", page_icon="🛒", layout="wide", initial_sidebar_state="collapsed")
 
@@ -63,7 +62,7 @@ if not key:
 
 @st.cache_resource
 def get_client(k):
-    return genai.Client(api_key=k, http_options=types.HttpOptions(timeout=20000))
+    return genai.Client(api_key=k, http_options=types.HttpOptions(timeout=30000))
 
 
 client = get_client(key)
@@ -155,7 +154,7 @@ def recognize(img_file):
         ss.update(sig=sig, res=None, err=None, manual=False, toasted=False)
 
     if ss.get('res') is None and ss.get('err') is None:
-        ok, why = limits.allow()
+        ok, why = allow()
         if not ok:  # not stored in session state, so the next interaction simply tries again
             html(ui.empty_state('err', 'الخدمة عليها ضغط دلوقتي', why))
             return None
