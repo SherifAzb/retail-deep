@@ -1,7 +1,7 @@
 import unittest
 
 import _path  # noqa: F401
-from limits import Limiter
+from ai import Limiter
 
 
 class Clock:
