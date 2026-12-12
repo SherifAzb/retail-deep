@@ -12,6 +12,7 @@ from ai import ask_gemini, decide, ALIASES, allow
 from recommend import names, suggestions, bundles, top_sellers, categories, products_in, info, hook, category_view
 import ui
 import chat_ui
+import model_recs
 
 st.set_page_config(page_title="RetailDeep", page_icon="🛒", layout="wide", initial_sidebar_state="collapsed")
 
@@ -211,7 +212,7 @@ def recognize(img_file):
 
 
 # ------------------------------------------------------------------------ page
-MODES = ['🛒 اختار من القايمة', '📷 كاميرا', '📁 رفع صورة', '💬 المساعد']
+MODES = ['🛒 اختار من القايمة', '📷 كاميرا', '📁 رفع صورة', '💬 المساعد', '🧠 توصية الموديل']
 
 
 def vision_hint(data):
@@ -260,6 +261,8 @@ elif mode == MODES[2]:
 
 if mode == MODES[3]:
     chat_ui.render_chat(client, vision_hint, st.session_state.get('last_pid'))
+elif mode == MODES[4]:
+    model_recs.render()
 elif result:
     st.session_state.last_pid = result['pid']
     SLOT.markdown(ui.stepper(1), unsafe_allow_html=True)
