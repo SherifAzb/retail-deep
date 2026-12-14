@@ -18,7 +18,7 @@
 ![BFCAI](https://img.shields.io/badge/Made%20by-BFCAI%20Team-1F6FEB?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Milestone-Capstone-2EA043?style=for-the-badge)
 
-**Pick a product. See what people buy with it. Get a bundle or a personal deal.**
+**Pick a product. See what people buy with it. Get a bundle or a personal deal..**
 
 [✨ Features](#-features) · [🧠 How it works](#-how-it-works) · [🎯 The hook](#-the-just-for-you-hook) · [🚀 Run it](#-run-it-locally) · [🗂️ Files](#️-project-files) · [👥 Team](#-team)
 
